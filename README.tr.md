@@ -50,6 +50,41 @@ API'ye iletir ve canlı ilerlemeyi (Server-Sent Events) tamponlamadan aktarır.
 | `docker compose down -v` | Durdurur ve tüm verileri **siler** |
 | `docker compose up -d --build` | `git pull` sonrası günceller (migration'lar otomatik çalışır) |
 
+### Windows (PowerShell)
+Gereksinimler: **WSL 2 backend** ile [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+ve [Git for Windows](https://git-scm.com/download/win).
+
+```powershell
+# core.autocrlf=false satır sonlarını LF tutar (depodaki .gitattributes da bunu zorunlu kılar)
+git clone --config core.autocrlf=false https://github.com/KayraDev0/shadowspace.git
+cd shadowspace
+Copy-Item .env.example .env
+
+# Bir parola üretin (yalnızca harf ve rakam) ve kopyalayın:
+-join ((48..57) + (97..122) | Get-Random -Count 32 | ForEach-Object {[char]$_})
+
+# POSTGRES_PASSWORD satırındaki change_me yerine bu parolayı yazıp kaydedin:
+notepad .env
+
+docker compose up -d --build
+```
+
+**http://127.0.0.1:8080** adresini açın.
+
+Sık karşılaşılan sorunlar:
+
+- **`error during connect` / `cannot find the file specified` / `pipe/docker_engine`**: Docker
+  Desktop açık değil. Başlatın ve "Engine running" yazana kadar bekleyin.
+- **"WSL 2 installation is incomplete" / WSL hatası**: yönetici olarak açılmış PowerShell'de
+  `wsl --install` (veya `wsl --update`) çalıştırın, bilgisayarı yeniden başlatın ve Docker
+  Desktop'ı tekrar açın.
+- **"Virtualization support not detected" / "Hardware assisted virtualization"**: BIOS/UEFI
+  ayarlarından sanallaştırmayı (Intel VT-x / AMD-V, bazen SVM) etkinleştirip yeniden başlatın.
+- **8080 portu dolu** (`bind: address already in use` / `ports are not available`): `.env`
+  içindeki `SHADOWSPACE_PORT=8080` değerini boş bir portla (ör. `8081`) değiştirin, `docker compose up -d` komutunu
+  tekrar çalıştırın ve http://127.0.0.1:8081 adresini açın. Portu kimin kullandığını görmek için:
+  `netstat -ano | findstr :8080`.
+
 ## Özellikler
 Şu anda mevcut:
 - Kayıt bilgileri (RDAP, gerekirse WHOIS), `.com.tr` gibi RDAP'i olmayan ülke uzantıları dahil

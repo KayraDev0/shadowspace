@@ -1,0 +1,36 @@
+# Keep LF line endings in the working tree on every platform (incl. Windows with
+# core.autocrlf=true), so Dockerfiles, configs and scripts behave the same in containers.
+* text=auto eol=lf
+
+# Explicitly LF
+*.sh          text eol=lf
+Dockerfile    text eol=lf
+Makefile      text eol=lf
+*.py          text eol=lf
+*.ts          text eol=lf
+*.tsx         text eol=lf
+*.yml         text eol=lf
+*.yaml        text eol=lf
+*.conf        text eol=lf
+.env.example  text eol=lf
+
+# Binary: images, fonts, certificate test files
+*.png    binary
+*.jpg    binary
+*.jpeg   binary
+*.gif    binary
+*.webp   binary
+*.ico    binary
+*.woff   binary
+*.woff2  binary
+*.ttf    binary
+*.otf    binary
+*.eot    binary
+*.pem    binary
+*.der    binary
+*.crt    binary
+*.cer    binary
+*.p12    binary
+
+# Recorded WHOIS responses: kept byte-for-byte (they contain the server's CRLF line endings).
+backend/tests/fixtures/whois/** -text

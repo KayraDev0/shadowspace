@@ -47,6 +47,40 @@ API and streams live progress (Server-Sent Events) without buffering.
 | `docker compose down -v` | Stop and **delete** all data |
 | `docker compose up -d --build` | Update after `git pull` (migrations run automatically) |
 
+### Windows (PowerShell)
+Requirements: [Docker Desktop](https://www.docker.com/products/docker-desktop/) with the
+**WSL 2 backend** and [Git for Windows](https://git-scm.com/download/win).
+
+```powershell
+# core.autocrlf=false keeps LF line endings (the repo's .gitattributes enforces this as well)
+git clone --config core.autocrlf=false https://github.com/KayraDev0/shadowspace.git
+cd shadowspace
+Copy-Item .env.example .env
+
+# Generate a password (letters and digits only) and copy it:
+-join ((48..57) + (97..122) | Get-Random -Count 32 | ForEach-Object {[char]$_})
+
+# Replace change_me in the POSTGRES_PASSWORD line with that password, then save:
+notepad .env
+
+docker compose up -d --build
+```
+
+Open **http://127.0.0.1:8080**.
+
+Common problems:
+
+- **`error during connect` / `cannot find the file specified` / `pipe/docker_engine`**: Docker
+  Desktop is not running. Start it and wait until it shows "Engine running".
+- **"WSL 2 installation is incomplete" / WSL error**: in an administrator PowerShell run
+  `wsl --install` (or `wsl --update`), restart, then start Docker Desktop again.
+- **"Virtualization support not detected" / "Hardware assisted virtualization"**: enable
+  virtualization (Intel VT-x / AMD-V, sometimes called SVM) in the BIOS/UEFI settings and
+  restart.
+- **Port 8080 is already in use** (`bind: address already in use` / `ports are not available`):
+  in `.env` change `SHADOWSPACE_PORT=8080` to a free port such as `8081`, run `docker compose up -d` again and open
+  http://127.0.0.1:8081. To see what uses the port: `netstat -ano | findstr :8080`.
+
 ## Features
 Available now:
 - Registration data (RDAP with WHOIS fallback), including ccTLDs without RDAP such as `.com.tr`
