@@ -1,0 +1,8 @@
+{
+  "cpes": ["cpe:/a:example:server:1.0"],
+  "hostnames": ["db.example.com"],
+  "ip": "93.184.215.14",
+  "ports": [80, 443, 3306, 3389],
+  "tags": ["database"],
+  "vulns": ["CVE-2021-0002", "CVE-2020-0001", "not-a-cve"]
+}

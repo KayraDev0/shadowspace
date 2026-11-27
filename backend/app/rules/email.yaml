@@ -1,0 +1,174 @@
+- id: EMAIL-001
+  category: email
+  title_tr: "SPF kaydı yok"
+  title_en: "No SPF record"
+  severity: medium
+  confidence: high
+  affects: subject
+  condition: { field: email.spf.present, op: eq, value: false }
+  why_it_matters_tr: "Hangi sunucuların alan adınız adına e-posta gönderebileceği belirtilmemiş. Bu, sahte gönderimlerin ayırt edilmesini zorlaştırır."
+  why_it_matters_en: "Nothing states which servers may send e-mail for your domain. This makes forged messages harder to tell apart."
+  remediation_tr: "Gönderim yapan servislerinizi listeleyen tek bir SPF TXT kaydı yayınlayın, örneğin \"v=spf1 include:... -all\". E-posta göndermiyorsanız \"v=spf1 -all\" yeterlidir."
+  remediation_en: "Publish one SPF TXT record listing your sending services, for example \"v=spf1 include:... -all\". If you send no e-mail, \"v=spf1 -all\" is enough."
+  references: ["https://www.rfc-editor.org/rfc/rfc7208"]
+
+- id: EMAIL-002
+  category: email
+  title_tr: "SPF herkese gönderim izni veriyor (+all)"
+  title_en: "SPF allows anyone to send (+all)"
+  severity: high
+  confidence: high
+  affects: subject
+  condition: { field: email.spf.all, op: eq, value: "+all" }
+  evidence: [email.spf.record]
+  why_it_matters_tr: "\"+all\" internetteki her sunucuyu yetkili gönderici sayar. Alan adınız adına gönderilen sahte e-postalar SPF kontrolünden geçer."
+  why_it_matters_en: "\"+all\" treats every server on the internet as an authorized sender. Forged e-mail using your domain passes the SPF check."
+  remediation_tr: "\"+all\" ifadesini \"-all\" (veya geçiş döneminde \"~all\") ile değiştirin."
+  remediation_en: "Replace \"+all\" with \"-all\", or \"~all\" while you are still verifying your senders."
+  references: ["https://www.rfc-editor.org/rfc/rfc7208#section-5.1"]
+
+- id: EMAIL-003
+  category: email
+  title_tr: "DMARC politikası \"none\""
+  title_en: "DMARC policy is set to none"
+  severity: medium
+  confidence: high
+  affects: subject
+  condition: { field: email.dmarc.policy, op: eq, value: none }
+  evidence: [email.dmarc.records, email.dmarc.found_at]
+  why_it_matters_tr: "Alan adınız adına sahte e-posta gönderilebilir. Alıcı sunucular bu e-postaları engellemez, en fazla raporlar."
+  why_it_matters_en: "E-mail can be forged in your domain's name. Receiving servers do not block it and at most report it."
+  remediation_tr: "rua raporlarını birkaç hafta izleyin, ardından p=quarantine ve sonra p=reject'e geçin."
+  remediation_en: "Watch the rua reports for a few weeks, then move to p=quarantine and later p=reject."
+  references: ["https://www.rfc-editor.org/rfc/rfc7489#section-6.3"]
+
+- id: EMAIL-004
+  category: email
+  title_tr: "SPF tarafsız bitiyor (?all)"
+  title_en: "SPF ends in neutral (?all)"
+  severity: low
+  confidence: high
+  affects: subject
+  condition: { field: email.spf.all, op: eq, value: "?all" }
+  evidence: [email.spf.record]
+  why_it_matters_tr: "\"?all\" listede olmayan sunucular için bir görüş bildirmez. Pratikte SPF'in koruması çok sınırlı kalır."
+  why_it_matters_en: "\"?all\" gives no verdict for unlisted servers. In practice SPF then protects very little."
+  remediation_tr: "Gönderici listenizi doğruladıktan sonra \"~all\" veya \"-all\" kullanın."
+  remediation_en: "Once your sender list is verified, use \"~all\" or \"-all\"."
+  references: ["https://www.rfc-editor.org/rfc/rfc7208#section-8.2"]
+
+- id: EMAIL-005
+  category: email
+  title_tr: "SPF yumuşak başarısızlık kullanıyor (~all)"
+  title_en: "SPF uses soft fail (~all)"
+  severity: info
+  confidence: high
+  affects: subject
+  condition: { field: email.spf.all, op: eq, value: "~all" }
+  evidence: [email.spf.record]
+  why_it_matters_tr: "Listede olmayan sunuculardan gelen e-postalar şüpheli işaretlenir ama genellikle reddedilmez. Güçlü bir DMARC politikasıyla birlikte kabul edilebilir bir tercihtir."
+  why_it_matters_en: "Mail from unlisted servers is marked suspicious but usually not rejected. Combined with a strong DMARC policy this is a reasonable choice."
+  remediation_tr: "Tüm gönderim kaynaklarınızdan eminseniz \"-all\" kullanmayı değerlendirin."
+  remediation_en: "If you are sure all your senders are listed, consider \"-all\"."
+  references: ["https://www.rfc-editor.org/rfc/rfc7208#section-8.5"]
+
+- id: EMAIL-006
+  category: email
+  title_tr: "SPF 10 DNS sorgusu sınırını aşıyor"
+  title_en: "SPF exceeds the 10 DNS lookup limit"
+  severity: medium
+  confidence: high
+  affects: subject
+  condition: { field: email.spf.lookup_count, op: gt, value: 10 }
+  evidence: [email.spf.record, email.spf.lookup_complete]
+  why_it_matters_tr: "Alıcılar 10'dan fazla sorgu gerektiren SPF kaydını hatalı sayar. Bu durumda meşru e-postalarınız da doğrulanamayabilir."
+  why_it_matters_en: "Receivers treat an SPF record needing more than 10 lookups as an error. Your legitimate mail may then fail to authenticate too."
+  remediation_tr: "Kullanmadığınız include'ları kaldırın veya sorgu gerektirmeyen ip4/ip6 ifadeleriyle sadeleştirin."
+  remediation_en: "Remove unused includes, or simplify with ip4/ip6 mechanisms that need no lookups."
+  references: ["https://www.rfc-editor.org/rfc/rfc7208#section-4.6.4"]
+
+- id: EMAIL-007
+  category: email
+  title_tr: "Birden fazla SPF kaydı var"
+  title_en: "Multiple SPF records"
+  severity: medium
+  confidence: high
+  affects: subject
+  condition: { field: email.spf.record_count, op: gt, value: 1 }
+  evidence: [email.spf.records]
+  why_it_matters_tr: "Birden fazla SPF kaydı olduğunda alıcılar hata döndürür ve kayıtların hiçbiri uygulanmaz."
+  why_it_matters_en: "With more than one SPF record receivers return an error and none of them is applied."
+  remediation_tr: "Tüm ifadeleri tek bir \"v=spf1\" kaydında birleştirin ve diğerlerini silin."
+  remediation_en: "Merge all mechanisms into a single \"v=spf1\" record and delete the others."
+  references: ["https://www.rfc-editor.org/rfc/rfc7208#section-4.5"]
+
+- id: EMAIL-008
+  category: email
+  title_tr: "DMARC kaydı yok veya geçersiz"
+  title_en: "DMARC record missing or invalid"
+  severity: medium
+  confidence: high
+  affects: subject
+  condition:
+    any:
+      - { field: email.dmarc.present, op: eq, value: false }
+      - { field: email.dmarc.valid, op: eq, value: false }
+  evidence: [email.dmarc.records]
+  why_it_matters_tr: "Alıcı sunuculara, alan adınızı taklit eden e-postalarla ne yapacakları söylenmiyor. Sahte gönderimlerden haberiniz de olmaz."
+  why_it_matters_en: "Receiving servers get no instruction on mail that impersonates your domain. You also receive no reports about it."
+  remediation_tr: "_dmarc alt alanında tek bir kayıt yayınlayın. \"v=DMARC1; p=none; rua=mailto:...\" ile izlemeye başlayıp politikayı kademeli sıkılaştırın."
+  remediation_en: "Publish a single record at _dmarc. Start monitoring with \"v=DMARC1; p=none; rua=mailto:...\" and tighten the policy step by step."
+  references: ["https://www.rfc-editor.org/rfc/rfc7489"]
+
+- id: EMAIL-009
+  category: email
+  title_tr: "DMARC raporlama adresi (rua) yok"
+  title_en: "DMARC has no reporting address (rua)"
+  severity: low
+  confidence: high
+  affects: subject
+  condition:
+    all:
+      - { field: email.dmarc.valid, op: eq, value: true }
+      - { field: email.dmarc.rua, op: eq, value: [] }
+  evidence: [email.dmarc.records]
+  why_it_matters_tr: "Toplu rapor almadığınız için alan adınızı kimin kullandığını ve meşru e-postaların doğrulanıp doğrulanmadığını göremezsiniz."
+  why_it_matters_en: "Without aggregate reports you cannot see who sends as your domain or whether your own mail authenticates."
+  remediation_tr: "DMARC kaydına \"rua=mailto:dmarc-raporlari@alanadiniz\" ekleyin."
+  remediation_en: "Add \"rua=mailto:dmarc-reports@yourdomain\" to the DMARC record."
+  references: ["https://www.rfc-editor.org/rfc/rfc7489#section-7"]
+
+- id: EMAIL-010
+  category: email
+  title_tr: "DKIM anahtarı bulunamadı"
+  title_en: "No DKIM key found"
+  severity: low
+  confidence: low
+  affects: subject
+  condition: { field: email.dkim.found, op: eq, value: false }
+  evidence: [email.dkim.checked]
+  why_it_matters_tr: "Yaygın selector adlarında DKIM anahtarı bulunamadı. Selector adları dışarıdan listelenemediği için DKIM farklı bir adla kullanılıyor olabilir."
+  why_it_matters_en: "No DKIM key was found under common selector names. Selectors cannot be listed from outside, so DKIM may be in use under another name."
+  remediation_tr: "E-posta sağlayıcınızda DKIM imzalamanın açık olduğunu ve kullanılan selector kaydının yayında olduğunu kontrol edin."
+  remediation_en: "Check with your mail provider that DKIM signing is enabled and the selector record is published."
+  references: ["https://www.rfc-editor.org/rfc/rfc6376"]
+
+- id: EMAIL-011
+  category: email
+  title_tr: "E-posta almayan alan adı sahte gönderime karşı kapatılmamış"
+  title_en: "Non-mail domain is not locked down against spoofing"
+  severity: low
+  confidence: high
+  affects: subject
+  condition:
+    all:
+      - { field: email.mx.accepts_mail, op: eq, value: false }
+      - any:
+          - { field: email.spf.strict, op: eq, value: false }
+          - { field: email.dmarc.rejects, op: eq, value: false }
+  evidence: [email.mx.present, email.mx.null_mx, email.spf.records, email.dmarc.records]
+  why_it_matters_tr: "E-posta için kullanılmayan alan adları sahte gönderimlerde sıkça tercih edilir. Bu alan adı e-posta almıyor ama gönderimi tamamen reddettiğini de ilan etmiyor."
+  why_it_matters_en: "Domains that are not used for e-mail are often chosen for forged messages. This one receives no mail but does not declare that all mail from it should be rejected."
+  remediation_tr: "\"v=spf1 -all\" ve _dmarc altında \"v=DMARC1; p=reject;\" yayınlayın. Hiç MX kaydınız yoksa null MX (\"MX 0 .\") da ekleyin."
+  remediation_en: "Publish \"v=spf1 -all\" and \"v=DMARC1; p=reject;\" at _dmarc. If you have no MX record at all, also add a null MX (\"MX 0 .\")."
+  references: ["https://www.rfc-editor.org/rfc/rfc7505"]

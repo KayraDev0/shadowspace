@@ -1,0 +1,117 @@
+# Third-party services whose names can be left dangling. Written for ShadowSpace from how the
+# providers name resources and what their "nothing here" pages say. No third-party list
+# (such as can-i-take-over-xyz) is included. Providers change their protections, so every
+# match is only a candidate.
+#
+# cname:             regular expression matched against each CNAME target
+# fingerprints:      exact text of the provider's "no such resource" page
+# requires_nxdomain: true when only a non-existent target means the resource is gone
+# status:            vulnerable     - a free resource name can generally be registered again
+#                    edge_case      - the provider may require ownership proof
+#                    not_vulnerable - the provider prevents claiming
+
+- service: AWS S3
+  cname: '\.s3([.-][a-z0-9-]+)*\.amazonaws\.com$'
+  fingerprints: ['<Code>NoSuchBucket</Code>']
+  requires_nxdomain: false
+  status: vulnerable
+
+- service: AWS Elastic Beanstalk
+  cname: '\.elasticbeanstalk\.com$'
+  requires_nxdomain: true
+  status: vulnerable
+
+- service: Amazon CloudFront
+  cname: '\.cloudfront\.net$'
+  requires_nxdomain: true
+  status: edge_case
+
+- service: GitHub Pages
+  cname: '\.github\.io$'
+  fingerprints: ["There isn't a GitHub Pages site here"]
+  requires_nxdomain: false
+  status: vulnerable
+
+- service: Bitbucket Cloud
+  cname: '\.bitbucket\.io$'
+  fingerprints: ['Repository not found']
+  requires_nxdomain: false
+  status: edge_case
+
+- service: Azure App Service
+  cname: '\.azurewebsites\.net$'
+  requires_nxdomain: true
+  status: vulnerable
+
+- service: Azure Cloud Services
+  cname: '\.cloudapp\.net$'
+  requires_nxdomain: true
+  status: vulnerable
+
+- service: Azure Virtual Machines
+  cname: '\.cloudapp\.azure\.com$'
+  requires_nxdomain: true
+  status: vulnerable
+
+- service: Azure Traffic Manager
+  cname: '\.trafficmanager\.net$'
+  requires_nxdomain: true
+  status: vulnerable
+
+- service: Azure Blob Storage
+  cname: '\.blob\.core\.windows\.net$'
+  requires_nxdomain: true
+  status: vulnerable
+
+- service: Azure CDN
+  cname: '\.azureedge\.net$'
+  requires_nxdomain: true
+  status: edge_case
+
+- service: Heroku
+  cname: '\.(herokuapp|herokudns)\.com$'
+  fingerprints: ['<title>No such app</title>', '//www.herokucdn.com/error-pages/no-such-app.html']
+  requires_nxdomain: false
+  status: edge_case
+
+- service: Fastly
+  cname: '\.fastly\.net$'
+  fingerprints: ['Fastly error: unknown domain']
+  requires_nxdomain: false
+  status: edge_case
+
+- service: Shopify
+  cname: '\.myshopify\.com$'
+  fingerprints: ['Sorry, this shop is currently unavailable']
+  requires_nxdomain: false
+  status: edge_case
+
+- service: Netlify
+  cname: '\.netlify\.(app|com)$'
+  fingerprints: ['Not Found - Request ID:']
+  requires_nxdomain: false
+  status: edge_case
+
+- service: Zendesk
+  cname: '\.zendesk\.com$'
+  fingerprints: ['Help Center Closed']
+  requires_nxdomain: false
+  status: edge_case
+
+- service: Surge
+  cname: '\.surge\.sh$'
+  fingerprints: ['project not found']
+  requires_nxdomain: false
+  status: vulnerable
+
+- service: Pantheon
+  cname: '\.pantheonsite\.io$'
+  fingerprints: ['404 error unknown site!']
+  requires_nxdomain: false
+  status: vulnerable
+
+- service: Read the Docs
+  cname: '\.readthedocs\.io$'
+  fingerprints: ['unknown to Read the Docs']
+  requires_nxdomain: false
+  status: edge_case

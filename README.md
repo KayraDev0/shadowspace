@@ -1,0 +1,291 @@
+# ShadowSpace
+
+**English** | [Türkçe](README.tr.md)
+
+> Passive OSINT & attack surface intelligence for domains — not just *what* is exposed, but *what it means*.
+
+ShadowSpace collects publicly available information about a domain (WHOIS/RDAP, DNS,
+certificates, subdomains, email security, technologies), explains every finding in plain
+language, prioritizes risks, and visualizes the domain's digital footprint as an interactive graph.
+
+**Status:** 🚧 Early development — Phase 1 (domain, DNS, e-mail), Phase 2 (subdomain discovery)
+and Phase 3 (TLS, web, exposure and takeover candidates, with their pages) are implemented.
+
+## Quick start (recommended)
+Requirements: Docker with Docker Compose v2.24 or newer.
+
+```bash
+git clone https://github.com/KayraDev0/shadowspace.git && cd shadowspace
+cp .env.example .env
+# Change POSTGRES_PASSWORD in .env (letters and digits only), e.g. to: openssl rand -hex 24
+docker compose up -d --build
+```
+
+Open **http://127.0.0.1:8080**, enter a domain you are allowed to scan (for example `example.com`)
+and start. The first build takes a few minutes.
+
+> ⚠️ **`.env.example` ships with the weak placeholder password `change_me`. Change
+> `POSTGRES_PASSWORD` before the first start.** The password is fixed when the database volume is created: to change it later, run
+> `docker compose down -v` (this deletes all scans) and start again.
+
+What runs: PostgreSQL, Redis, a one-shot `migrate` service (applies the database migrations), the
+API, **one** worker and nginx serving the production build of the UI. nginx forwards `/api` to the
+API and streams live progress (Server-Sent Events) without buffering.
+
+- Only the UI port is published, and only on `127.0.0.1` (`SHADOWSPACE_PORT`, default 8080).
+  PostgreSQL, Redis and the API publish no ports, so they do not clash with local services and
+  cannot be reached from the network.
+- In Compose, `DATABASE_URL`, `REDIS_URL` and `REDIS_ALLOWED_HOSTS` are set in
+  `docker-compose.yml`; the rest of `.env` (timeouts, limits, API keys, `ALLOWED_HOSTS`) is used
+  as is. If you open the UI under another host name, add that name to `ALLOWED_HOSTS`.
+- Do not scale the `worker` service: there must be exactly one.
+
+| Command | What it does |
+|---|---|
+| `docker compose logs -f backend worker` | Follow the API and worker logs |
+| `docker compose down` | Stop (scans are kept in the `pgdata` volume) |
+| `docker compose down -v` | Stop and **delete** all data |
+| `docker compose up -d --build` | Update after `git pull` (migrations run automatically) |
+
+## Features
+Available now:
+- Registration data (RDAP with WHOIS fallback), including ccTLDs without RDAP such as `.com.tr`
+- DNS records, CAA and DNSSEC presence
+- E-mail security: SPF (with lookup count), DMARC, DKIM (common selectors), MTA-STS, TLS-RPT
+- Passive subdomain discovery (crt.sh, Cert Spotter, Wayback, AlienVault OTX, HackerTarget and,
+  if installed, Subfinder) with DNS verification, CNAME chains and wildcard detection
+- Persistent job queue with live progress over Server-Sent Events
+- Explainable risk engine (YAML rules, Turkish and English) with A–F grades per category
+- A confidence level per subdomain. Web archive noise (embedded domains, cut-off names, typos, bad
+  encoding) is dropped or flagged with its reason; unconfirmed names are hidden by default and never
+  trigger findings
+- Subdomains page: search, status, confidence and source filters, sorting and CSV export; a summary and
+  per-source counts on the overview
+- Dark web UI (Turkish and English) with live progress, filterable findings and a command palette
+- TLS certificates from one handshake per host; front-page security headers, cookie flags and
+  `security.txt`; technology detection from those responses
+- Shodan InternetDB and ASN / CDN / cloud lookups per IP address
+- Subdomain takeover **candidates** (dangling CNAMEs and provider "nothing here" pages); nothing is
+  claimed or verified
+
+- SSL, Web security (host × header matrix), Technologies and Open ports pages; takeover
+  warnings; CVE lists collapsed and marked as unverified guesses from version information
+- Scan coverage summary (host selection, name patterns, cut-off names, partial results) and a
+  column picker for the subdomain table
+- Relationship graph: domains, subdomains, addresses, networks, certificates, mail and name servers,
+  technologies and CNAME targets on one map, coloured by their most severe finding. Large scans are
+  grouped on the server (numbered names, shared addresses, networks) and groups open on demand; a
+  side panel links each finding to its card. Also as a searchable list; PNG export with legend
+
+- Change tracking: what changed since another scan of the same domain (new, gone and changed
+  assets; new, resolved and re-rated findings; grade changes), with scope and method caveats
+  instead of false "gone" or "new" entries; a grade history per domain and change rings on the graph
+- Printable report (light theme, A4) with executive summary, changes, graph, findings, appendix
+  and methodology in Turkish or English; save it as PDF from the browser's print dialog
+
+## Collection tiers
+| Tier | Description | Default |
+|---|---|---|
+| 0 — Passive | Third-party data only, no contact with the target | ✅ On |
+| 1 — Light touch | DNS resolution; per host one TLS handshake (retried once if cut off) and at most 6 HTTP requests | ✅ On |
+| 2 — Active | DNS brute-force / permutation | ❌ Off, requires domain ownership verification |
+
+ShadowSpace does **not** perform port scanning, directory brute-forcing, crawling or exploitation.
+
+**What a contacted host sees:** `http://host/`, `https://host/` and
+`https://host/.well-known/security.txt`, plus at most three redirect steps each, never leaving the
+registrable domain and never more than six requests per host. Only names with a live record and only
+public addresses are contacted, one connection per address at a time (three for addresses in the
+networks of Cloudflare, Akamai, Fastly, AWS, Azure or Google Cloud), with the User-Agent
+`ShadowSpace/<version> (+PROJECT_URL)`. Certificates are not verified for this inspection (broken
+ones are findings); it sends no cookies or credentials and stores neither page bodies nor cookie
+values.
+
+A TLS handshake that is reset or cut off before it completes is tried once more after 1–2 s; a
+completed one is never repeated, and timeouts and TLS alerts are not retried. If the connection
+was reset or cut, that one retry offers a smaller ClientHello (P-256 only, without the
+post-quantum key share, which makes the first one span two packets); the HTTP inspection does the
+same once per host when an HTTPS connection is reset before it is established, so no request is
+sent twice. Such results say so in their evidence, with what was agreed on. When more than a
+tenth of the connections to an address are reset, cut off or time out (judged from ten attempts
+on), that address goes back to one connection at a time.
+
+**Which hosts, when there are too many:** the investigated name and `www` (looked up in DNS on
+every scan) first, then names that several independent sources report (the two certificate-log
+sources count as one), names with their own DNS record and single-source wildcard names. Up to a
+fifth of the limit, plus any places left over, goes to wildcard names that only the web archive
+knows (see below). Every address gets at least one host where possible,
+numbered families (`node-1`, `node-2`, …) take at most three places until all others had a chance,
+and wildcard names seen only in certificate logs use at most half of `HTTP_HOST_LIMIT`.
+`SUBDOMAIN_MAX` uses the same ranking and never drops `www` or multi-source names. A port that
+refuses a connection, or ignores two (5 s each), is not tried again for other names on that
+address; a port that connected once is never given up on.
+
+**Names only the web archive knows:** behind a wildcard certificate such names never reach the
+certificate logs. They are ranked by their number of distinct archived URLs. For each wildcard the
+least archived one is the *representative*; every other answer is compared with it (certificate
+fingerprint, status codes, normalised bodies). Identical answers are marked as the default response
+and add nothing to findings; different ones are separate virtual hosts; incomplete ones stay
+unjudged. After five default answers in a row the wildcard's remaining archive names are not
+contacted (with three connections per address, up to two more may already be under way).
+
+Certificate chains are followed to Mozilla's root list from the `certifi` package (its version is
+stored with the finding), so results do not depend on the machine; missing intermediates are not
+downloaded.
+
+## Developer setup (without Docker)
+For working on the code: hot reload, tests and linters. To just run ShadowSpace, use the
+[quick start](#quick-start-recommended) above.
+
+### Requirements
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) (it installs Python 3.12 itself)
+- Node.js 22 and npm
+- PostgreSQL 14 or newer
+- Redis 6 or newer on `127.0.0.1:6379`
+- `make` and `setsid` (util-linux): Linux or WSL
+
+On Ubuntu / WSL, start the services with
+`sudo service postgresql start && sudo service redis-server start`.
+
+### 1. Database and user
+One user owns two databases: one for the app, one for the tests (the tests migrate it and roll back
+every change they make).
+
+```bash
+sudo -u postgres psql -c "CREATE USER shadowspace WITH PASSWORD 'change-me';"
+sudo -u postgres createdb -O shadowspace shadowspace
+sudo -u postgres createdb -O shadowspace shadowspace_test
+```
+
+### 2. Configuration
+```bash
+cp .env.example .env
+```
+
+In `.env`, set `DATABASE_URL` to the user and password from step 1:
+`DATABASE_URL=postgresql+asyncpg://shadowspace:change-me@localhost:5432/shadowspace`.
+The tests use the same URL with the database `shadowspace_test`; for another name, add
+`TEST_DATABASE_URL=...` to `.env`. Everything else works with the defaults. Variables set in the
+shell take priority over `.env`.
+
+### 3. Install, migrate, run
+```bash
+(cd backend && uv sync)
+(cd frontend && npm install)
+make migrate      # create the tables (make dev also does this)
+make dev          # API on :8000, worker, UI on http://localhost:5173
+```
+
+### 4. First scan
+Open http://localhost:5173, enter a domain you are allowed to scan (for example `example.com`)
+and start. Progress updates live; a typical scan takes from a few seconds to a minute. The same
+works through the API:
+
+```bash
+curl -X POST localhost:8000/api/investigations \
+  -H 'content-type: application/json' -d '{"domain":"example.com"}'
+```
+
+An error from a single third-party source (for example `crt.sh` with status 502) does not stop
+the scan; that source is listed with its error on the scan page.
+
+| Command | What it does |
+|---|---|
+| `make test` | Backend and frontend tests (offline; uses `shadowspace_test` and Redis database 15, which is flushed) |
+| `make worker` | Run only the job worker (`make dev` already starts it) |
+| `make lint` | ruff, mypy, ESLint and TypeScript checks |
+| `make fmt` | Format the code |
+| `make types` | Regenerate frontend API types from the OpenAPI schema |
+| `make report-check` | Optional: print a report to PDF with headless Chromium and check the layout (see below) |
+| `make migrate` | Apply database migrations |
+| `make up` | Run the whole stack with Docker Compose (same as the quick start) |
+
+Investigations are queued in Redis and executed by **one** worker process. The worker does not
+reload on code changes; restart `make dev` after editing backend collectors or services.
+
+Ctrl+C (or closing the terminal) stops everything `make dev` started, child processes
+included; whatever ignores SIGTERM for 5 seconds is killed. `make dev` does not start while
+another worker is running, and it never stops that worker itself. It needs `setsid`
+(util-linux: Linux or WSL).
+
+### Report print check (optional)
+`make report-check` prints a scan's report to PDF with headless Chromium, checks that the pages
+are A4, that the main sections are there and that the toolbar is not printed, and saves PNG
+previews of the first pages. It is not part of `make test`. It needs `make dev` running and a
+Chrome or Chromium binary (found on `PATH`, in the Playwright cache, or set with `CHROME=`);
+`pdfinfo`, `pdftotext` and `pdftoppm` (poppler-utils) enable the checks and previews.
+
+```bash
+make report-check                                  # latest finished scan, Turkish
+make report-check ID=<investigation id> REPORT_LANG=en
+```
+
+Output goes to `report-check/` (ignored by git; set `OUT=` to change it).
+
+### Configuration
+Settings are read from environment variables or `.env`; see `backend/app/core/config.py`.
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `postgresql+asyncpg://shadowspace@localhost:5432/shadowspace` | Main database |
+| `TEST_DATABASE_URL` | `DATABASE_URL` with database `shadowspace_test` | Test database; migrated by the tests |
+| `REDIS_URL` | `redis://127.0.0.1:6379/0` | Job queue and source cache |
+| `REDIS_ALLOWED_HOSTS` | `127.0.0.1,localhost` | Accepted Redis hosts besides loopback addresses |
+| `TEST_REDIS_URL` | `redis://127.0.0.1:6379/15` | Must use database 15 and differ from `REDIS_URL`; flushed by tests |
+| `CERTSPOTTER_API_KEY` | empty | Optional, for a higher rate limit |
+| `OTX_API_KEY` | empty | Optional; without it AlienVault OTX is queried anonymously |
+| `SUBDOMAIN_CACHE_TTL_S` | `86400` | How long source results are cached (0 disables) |
+| `SUBDOMAIN_MAX` | `10000` | Most subdomains kept and verified per investigation |
+| `HTTP_HOST_LIMIT` | `100` | Most hosts contacted (TLS and HTTP) per investigation |
+| `HTTP_MAX_RESPONSE_BYTES` | `5000000` | Response size limit; inspected pages are cut there |
+| `PROJECT_URL` | `https://github.com/KayraDev0/shadowspace` | Sent in the User-Agent |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Accepted `Host` headers (DNS rebinding protection) |
+| `POSTGRES_PASSWORD` | none (required) | Docker Compose only: database password |
+| `SHADOWSPACE_PORT` | `8080` | Docker Compose only: UI port on `127.0.0.1` |
+
+### Frontend bundle size
+`npm run build` warns that some chunks are larger than 500 kB. The warning is about raw
+(minified, not compressed) size and does not affect the first-load budget of 250 KB gzip: the
+entry chunk is ~183 KB gzip and, with CSS (~12 KB) and the dashboard page, the first load is about
+210 KB. The other large chunk is Cytoscape (graph page only, ~175 KB gzip); Recharts (~108 KB
+gzip) loads after the page when a chart is shown. Both are loaded with `import()` only where used.
+
+## Third-party data sources
+- **Shodan InternetDB** (open ports, tags, CVEs per IP address; no key needed): Shodan states it is
+  *"free for non-commercial use"* and that making money with the API needs an enterprise licence
+  (<https://internetdb.shodan.io/>, checked 2026-11-27). The page says the data is updated weekly and
+  states no rate limit; we found no separate terms-of-service document linked from it. If you use
+  ShadowSpace commercially, get the licence first. Port and CVE data is not verified by ShadowSpace.
+- **Team Cymru IP-to-ASN** (DNS): <https://www.team-cymru.com/ip-asn-mapping>.
+
+## Third-party libraries
+Not a complete list (see `frontend/package.json` and `backend/pyproject.toml`); these are the ones
+added for the relationship graph, loaded only by the graph page:
+
+| Package | Version | License |
+|---|---|---|
+| [cytoscape](https://github.com/cytoscape/cytoscape.js) | 3.35.0 | MIT |
+| [cytoscape-fcose](https://github.com/iVis-at-Bilkent/cytoscape.js-fcose) | 2.2.0 | MIT |
+| [cose-base](https://github.com/iVis-at-Bilkent/cose-base) (dependency of fcose) | 2.2.0 | MIT |
+| [layout-base](https://github.com/iVis-at-Bilkent/layout-base) (dependency of cose-base) | 2.0.1 | MIT |
+
+## Security notes
+- The API has **no authentication**. Run it on your own machine only and do not expose it to
+  a network. `ALLOWED_HOSTS` restricts the accepted `Host` header (DNS rebinding protection).
+- Outbound connections to private, loopback, link-local and reserved addresses are blocked
+  when the connection is made.
+- Subfinder runs as a separate program (passive mode, rate and time limited), so its requests
+  do not pass through ShadowSpace's HTTP client.
+- A real record that points to the same address as a wildcard is also reported as `wildcard`.
+- DNSSEC is checked for presence only; signatures are not validated.
+- A DKIM key that is not found under common selectors may still exist under another name.
+
+## ⚖️ Legal / Authorized use
+ShadowSpace is intended for security research, education, and assessing domains you own
+or are explicitly authorized to assess. Active (Tier 2) features must only be used against
+domains you own or have written permission to test. Users are solely responsible for
+complying with applicable laws and the terms of service of the data sources used.
+This software is provided "as is", without warranty of any kind.
+
+## License
+MIT

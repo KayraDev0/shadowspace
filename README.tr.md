@@ -1,0 +1,301 @@
+# ShadowSpace
+
+[English](README.md) | **Türkçe**
+
+> Alan adları için pasif OSINT ve saldırı yüzeyi istihbaratı — yalnızca *neyin* açıkta olduğunu değil, *bunun ne anlama geldiğini* de gösterir.
+
+ShadowSpace bir alan adı hakkında herkese açık bilgileri toplar (WHOIS/RDAP, DNS, sertifikalar,
+alt alan adları, e-posta güvenliği, teknolojiler), her bulguyu sade bir dille açıklar, riskleri
+önceliklendirir ve alan adının dijital ayak izini interaktif bir grafik olarak gösterir.
+
+**Durum:** 🚧 Erken geliştirme aşamasında — Aşama 1 (alan adı, DNS, e-posta), Aşama 2 (alt alan
+adı keşfi) ve Aşama 3 (TLS, web, açıkta kalan servisler ve ele geçirme adayları, sayfalarıyla
+birlikte) tamamlandı.
+
+## Hızlı başlangıç (önerilen)
+Gereksinimler: Docker ve Docker Compose v2.24 veya üzeri.
+
+```bash
+git clone https://github.com/KayraDev0/shadowspace.git && cd shadowspace
+cp .env.example .env
+# .env içindeki POSTGRES_PASSWORD değerini değiştirin (yalnızca harf ve rakam), ör.: openssl rand -hex 24
+docker compose up -d --build
+```
+
+**http://127.0.0.1:8080** adresini açın, taramaya yetkili olduğunuz bir alan adı girin (örneğin
+`example.com`) ve başlatın. İlk build birkaç dakika sürer.
+
+> ⚠️ **`.env.example` dosyasında zayıf bir örnek parola (`change_me`) bulunur. İlk başlatmadan önce
+> `POSTGRES_PASSWORD` değerini değiştirin.** Parola, veritabanı volume'u oluşturulurken sabitlenir:
+> sonradan değiştirmek için `docker compose down -v` çalıştırın (tüm taramalar silinir) ve yeniden
+> başlatın.
+
+Çalışan servisler: PostgreSQL, Redis, tek seferlik bir `migrate` servisi (veritabanı migration'larını
+uygular), API, **bir** worker ve arayüzün üretim build'ini sunan nginx. nginx `/api` isteklerini
+API'ye iletir ve canlı ilerlemeyi (Server-Sent Events) tamponlamadan aktarır.
+
+- Yalnızca arayüz portu açılır ve yalnızca `127.0.0.1` üzerinde (`SHADOWSPACE_PORT`, varsayılan
+  8080). PostgreSQL, Redis ve API port açmaz; böylece yereldeki servislerle çakışmaz ve ağdan
+  erişilemez.
+- Compose'da `DATABASE_URL`, `REDIS_URL` ve `REDIS_ALLOWED_HOSTS` `docker-compose.yml` içinde
+  ayarlanır; `.env` dosyasının geri kalanı (zaman aşımları, sınırlar, API anahtarları,
+  `ALLOWED_HOSTS`) olduğu gibi kullanılır. Arayüzü başka bir host adıyla açıyorsanız o adı
+  `ALLOWED_HOSTS`'a ekleyin.
+- `worker` servisini ölçeklemeyin: tam olarak bir tane olmalı.
+
+| Komut | Ne yapar |
+|---|---|
+| `docker compose logs -f backend worker` | API ve worker loglarını izler |
+| `docker compose down` | Durdurur (taramalar `pgdata` volume'unda kalır) |
+| `docker compose down -v` | Durdurur ve tüm verileri **siler** |
+| `docker compose up -d --build` | `git pull` sonrası günceller (migration'lar otomatik çalışır) |
+
+## Özellikler
+Şu anda mevcut:
+- Kayıt bilgileri (RDAP, gerekirse WHOIS), `.com.tr` gibi RDAP'i olmayan ülke uzantıları dahil
+- DNS kayıtları, CAA ve DNSSEC varlığı
+- E-posta güvenliği: SPF (sorgu sayısıyla), DMARC, DKIM (yaygın selector'lar), MTA-STS, TLS-RPT
+- Pasif alt alan adı keşfi (crt.sh, Cert Spotter, Wayback, AlienVault OTX, HackerTarget ve kuruluysa
+  Subfinder); DNS doğrulaması, CNAME zincirleri ve wildcard tespiti
+- Kalıcı iş kuyruğu ve Server-Sent Events ile canlı ilerleme
+- Açıklanabilir risk motoru (YAML kuralları, Türkçe ve İngilizce) ve kategori bazında A–F notları
+- Her alt alan adı için bir güven seviyesi. Web arşivindeki gürültü (gömülü alan adları, kesik adlar,
+  yazım hataları, bozuk kodlama) gerekçesiyle elenir veya işaretlenir; doğrulanmamış adlar varsayılan
+  olarak gizlenir ve hiçbir zaman bulgu üretmez
+- Alt alan adları sayfası: arama, durum, güven ve kaynak filtreleri, sıralama ve CSV dışa aktarma;
+  genel bakışta özet ve kaynak bazında sayılar
+- Koyu temalı web arayüzü (Türkçe ve İngilizce): canlı ilerleme, filtrelenebilir bulgular ve komut
+  paleti
+- Host başına tek TLS el sıkışmasıyla alınan sertifikalar; ana sayfa güvenlik başlıkları, çerez
+  bayrakları ve `security.txt`; bu yanıtlardan teknoloji tespiti
+- IP adresi başına Shodan InternetDB ve ASN / CDN / bulut sorguları
+- Alt alan adı ele geçirme **adayları** (boşta kalan CNAME'ler ve sağlayıcıların "burada bir şey yok"
+  sayfaları); hiçbir şey sahiplenilmez veya doğrulanmaz
+
+- SSL, Web güvenliği (host × başlık matrisi), Teknolojiler ve Açık portlar sayfaları; ele geçirme
+  uyarıları; CVE listeleri daraltılmış olarak ve sürüm bilgisinden yapılmış doğrulanmamış tahminler
+  olarak işaretlenmiş şekilde gösterilir
+- Tarama kapsamı özeti (host seçimi, ad kalıpları, kesik adlar, kısmi sonuçlar) ve alt alan adı
+  tablosu için sütun seçici
+- İlişki grafiği: alan adları, alt alan adları, adresler, ağlar, sertifikalar, e-posta ve ad
+  sunucuları, teknolojiler ve CNAME hedefleri tek haritada, en ciddi bulgularına göre renklendirilmiş.
+  Büyük taramalar sunucuda gruplanır (numaralı adlar, ortak adresler, ağlar) ve gruplar istenince
+  açılır; yan panel her bulguyu kendi kartına bağlar. Aranabilir liste olarak da görüntülenebilir;
+  lejantlı PNG dışa aktarma
+- Değişiklik takibi: aynı alan adının başka bir taramasından bu yana neyin değiştiği (yeni, kaybolan
+  ve değişen varlıklar; yeni, çözülen ve seviyesi değişen bulgular; not değişiklikleri). Yanlış
+  "kayboldu" veya "yeni" kayıtları yerine kapsam ve yöntem uyarıları gösterilir; alan adı başına not
+  geçmişi ve grafikte değişiklik halkaları
+- Yazdırılabilir rapor (açık tema, A4): yönetici özeti, değişiklikler, grafik, bulgular, ek ve
+  yöntem bölümleri, Türkçe veya İngilizce; tarayıcının yazdırma penceresinden PDF olarak kaydedilir
+
+## Toplama seviyeleri (tier)
+| Seviye | Açıklama | Varsayılan |
+|---|---|---|
+| 0 — Pasif | Yalnızca üçüncü taraf veriler, hedefle hiçbir temas yok | ✅ Açık |
+| 1 — Hafif temas | DNS çözümleme; host başına bir TLS el sıkışması (kesilirse bir kez tekrarlanır) ve en fazla 6 HTTP isteği | ✅ Açık |
+| 2 — Aktif | DNS brute-force / permütasyon | ❌ Kapalı, alan adı sahipliği doğrulaması gerekir |
+
+ShadowSpace port taraması, dizin brute-force'u, crawling veya istismar (exploit) **yapmaz**.
+
+**Temas edilen bir host ne görür:** `http://host/`, `https://host/` ve
+`https://host/.well-known/security.txt`, her biri için en fazla üç yönlendirme adımı; kayıtlı alan
+adının dışına hiç çıkılmaz ve host başına altı istek asla aşılmaz. Yalnızca canlı kaydı olan adlara
+ve yalnızca herkese açık adreslere bağlanılır; adres başına aynı anda bir bağlantı açılır
+(Cloudflare, Akamai, Fastly, AWS, Azure veya Google Cloud ağlarındaki adresler için üç). User-Agent
+`ShadowSpace/<sürüm> (+PROJECT_URL)` olarak gönderilir. Bu incelemede sertifikalar doğrulanmaz
+(bozuk olanlar bulgu olarak raporlanır); çerez veya kimlik bilgisi gönderilmez, sayfa içerikleri ve
+çerez değerleri saklanmaz.
+
+Tamamlanmadan sıfırlanan veya kesilen bir TLS el sıkışması 1–2 sn sonra bir kez daha denenir;
+tamamlanmış bir el sıkışması asla tekrarlanmaz, zaman aşımları ve TLS uyarıları (alert) yeniden
+denenmez. Bağlantı sıfırlanmış veya kesilmişse bu tek tekrar daha küçük bir ClientHello gönderir
+(yalnızca P-256, ilk denemenin iki pakete bölünmesine yol açan kuantum sonrası anahtar paylaşımı
+olmadan); HTTP incelemesi de bir HTTPS bağlantısı kurulmadan sıfırlandığında host başına bir kez
+aynısını yapar, böylece hiçbir istek iki kez gönderilmez. Bu tür sonuçlar kanıtlarında bunu ve
+üzerinde anlaşılan parametreleri belirtir. Bir adrese yapılan bağlantıların onda birinden fazlası
+sıfırlanır, kesilir veya zaman aşımına uğrarsa (on denemeden itibaren değerlendirilir) o adres için
+yeniden aynı anda tek bağlantıya dönülür.
+
+**Çok fazla host olduğunda hangileri seçilir:** önce taranan ad ve `www` (her taramada DNS'te
+sorgulanır), ardından birden çok bağımsız kaynağın bildirdiği adlar (iki sertifika kaydı kaynağı tek
+kaynak sayılır), kendi DNS kaydı olan adlar ve tek kaynaklı wildcard adlar. Sınırın beşte birine
+kadarı, artı boşta kalan yerler, yalnızca web arşivinin bildiği wildcard adlara ayrılır (aşağıya
+bakın). Mümkünse her adrese en az bir host düşer; numaralı aileler (`node-1`, `node-2`, …) diğerleri
+fırsat bulana kadar en fazla üç yer alır ve yalnızca sertifika kayıtlarında görülen wildcard adlar
+`HTTP_HOST_LIMIT` değerinin en fazla yarısını kullanır. `SUBDOMAIN_MAX` aynı sıralamayı kullanır ve
+`www`'yi veya çok kaynaklı adları asla elemez. Bağlantıyı reddeden ya da iki bağlantıyı (her biri
+5 sn) yanıtsız bırakan bir port, o adresteki diğer adlar için yeniden denenmez; bir kez bağlantı
+kurulmuş bir porttan asla vazgeçilmez.
+
+**Yalnızca web arşivinin bildiği adlar:** wildcard sertifika arkasındaki bu tür adlar sertifika
+kayıtlarına hiç düşmez. Arşivdeki farklı URL sayılarına göre sıralanırlar. Her wildcard için en az
+arşivlenen ad *temsilci* olur; diğer tüm yanıtlar onunla karşılaştırılır (sertifika parmak izi,
+durum kodları, normalleştirilmiş içerikler). Aynı yanıtlar varsayılan yanıt olarak işaretlenir ve
+bulgulara bir şey eklemez; farklı olanlar ayrı sanal host'lardır; eksik olanlar değerlendirilmeden
+bırakılır. Art arda beş varsayılan yanıttan sonra o wildcard'ın kalan arşiv adlarına bağlanılmaz
+(adres başına üç bağlantı olduğunda en fazla iki tanesi zaten sürmekte olabilir).
+
+Sertifika zincirleri `certifi` paketindeki Mozilla kök listesine kadar izlenir (paketin sürümü
+bulguyla birlikte saklanır), böylece sonuçlar makineye bağlı olmaz; eksik ara sertifikalar
+indirilmez.
+
+## Geliştirici kurulumu (Docker'sız)
+Kod üzerinde çalışmak içindir: anında yeniden yükleme, testler ve linter'lar. ShadowSpace'i yalnızca
+çalıştırmak istiyorsanız yukarıdaki [hızlı başlangıcı](#hızlı-başlangıç-önerilen) kullanın.
+
+### Gereksinimler
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) (Python 3.12'yi kendisi kurar)
+- Node.js 22 ve npm
+- PostgreSQL 14 veya üzeri
+- `127.0.0.1:6379` üzerinde Redis 6 veya üzeri
+- `make` ve `setsid` (util-linux): Linux veya WSL
+
+Ubuntu / WSL'de servisleri şöyle başlatın:
+`sudo service postgresql start && sudo service redis-server start`.
+
+### 1. Veritabanı ve kullanıcı
+Tek bir kullanıcı iki veritabanının sahibidir: biri uygulama, biri testler için (testler bu
+veritabanına migration uygular ve yaptıkları her değişikliği geri alır).
+
+```bash
+sudo -u postgres psql -c "CREATE USER shadowspace WITH PASSWORD 'change-me';"
+sudo -u postgres createdb -O shadowspace shadowspace
+sudo -u postgres createdb -O shadowspace shadowspace_test
+```
+
+### 2. Yapılandırma
+```bash
+cp .env.example .env
+```
+
+`.env` içinde `DATABASE_URL` değerini 1. adımdaki kullanıcı ve parolayla ayarlayın:
+`DATABASE_URL=postgresql+asyncpg://shadowspace:change-me@localhost:5432/shadowspace`.
+Testler aynı adresi `shadowspace_test` veritabanıyla kullanır; başka bir ad için `.env`'e
+`TEST_DATABASE_URL=...` ekleyin. Diğer her şey varsayılanlarla çalışır. Kabukta ayarlanan
+değişkenler `.env`'den önceliklidir.
+
+### 3. Kurulum, migration, çalıştırma
+```bash
+(cd backend && uv sync)
+(cd frontend && npm install)
+make migrate      # tabloları oluşturur (make dev de bunu yapar)
+make dev          # :8000'de API, worker, http://localhost:5173'te arayüz
+```
+
+### 4. İlk tarama
+http://localhost:5173 adresini açın, taramaya yetkili olduğunuz bir alan adı girin (örneğin
+`example.com`) ve başlatın. İlerleme canlı güncellenir; tipik bir tarama birkaç saniye ile bir
+dakika arasında sürer. Aynısı API üzerinden de yapılabilir:
+
+```bash
+curl -X POST localhost:8000/api/investigations \
+  -H 'content-type: application/json' -d '{"domain":"example.com"}'
+```
+
+Tek bir üçüncü taraf kaynaktan gelen hata (örneğin 502 durum koduyla `crt.sh`) taramayı durdurmaz;
+o kaynak tarama sayfasında hatasıyla birlikte listelenir.
+
+| Komut | Ne yapar |
+|---|---|
+| `make test` | Backend ve frontend testleri (çevrimdışı; `shadowspace_test` veritabanını ve içeriği silinen 15 numaralı Redis veritabanını kullanır) |
+| `make worker` | Yalnızca iş worker'ını çalıştırır (`make dev` zaten başlatır) |
+| `make lint` | ruff, mypy, ESLint ve TypeScript kontrolleri |
+| `make fmt` | Kodu biçimlendirir |
+| `make types` | Frontend API tiplerini OpenAPI şemasından yeniden üretir |
+| `make report-check` | İsteğe bağlı: bir raporu headless Chromium ile PDF'e yazdırır ve düzeni kontrol eder (aşağıya bakın) |
+| `make migrate` | Veritabanı migration'larını uygular |
+| `make up` | Tüm sistemi Docker Compose ile çalıştırır (hızlı başlangıçla aynı) |
+
+Taramalar Redis'te kuyruğa alınır ve **tek** bir worker süreci tarafından çalıştırılır. Worker kod
+değişikliklerinde yeniden yüklenmez; backend collector'larını veya servislerini düzenledikten sonra
+`make dev`'i yeniden başlatın.
+
+Ctrl+C (veya terminali kapatmak) `make dev`'in başlattığı her şeyi, alt süreçler dahil durdurur;
+SIGTERM'i 5 saniye boyunca yok sayan süreç sonlandırılır (kill). Başka bir worker çalışırken
+`make dev` başlamaz ve o worker'ı kendisi asla durdurmaz. `setsid` gerektirir (util-linux: Linux
+veya WSL).
+
+### Rapor yazdırma kontrolü (isteğe bağlı)
+`make report-check` bir taramanın raporunu headless Chromium ile PDF'e yazdırır; sayfaların A4
+olduğunu, ana bölümlerin bulunduğunu ve araç çubuğunun yazdırılmadığını kontrol eder ve ilk
+sayfaların PNG önizlemelerini kaydeder. `make test`'in parçası değildir. Çalışan bir `make dev` ve
+bir Chrome veya Chromium programı gerektirir (`PATH`'te, Playwright önbelleğinde bulunur veya
+`CHROME=` ile belirtilir); `pdfinfo`, `pdftotext` ve `pdftoppm` (poppler-utils) kontrolleri ve
+önizlemeleri etkinleştirir.
+
+```bash
+make report-check                                  # son biten tarama, Türkçe
+make report-check ID=<tarama kimliği> REPORT_LANG=en
+```
+
+Çıktı `report-check/` klasörüne yazılır (git tarafından yok sayılır; değiştirmek için `OUT=`).
+
+### Ayarlar
+Ayarlar ortam değişkenlerinden veya `.env`'den okunur; bkz. `backend/app/core/config.py`.
+
+| Değişken | Varsayılan | Amaç |
+|---|---|---|
+| `DATABASE_URL` | `postgresql+asyncpg://shadowspace@localhost:5432/shadowspace` | Ana veritabanı |
+| `TEST_DATABASE_URL` | `shadowspace_test` veritabanıyla `DATABASE_URL` | Test veritabanı; testler migration uygular |
+| `REDIS_URL` | `redis://127.0.0.1:6379/0` | İş kuyruğu ve kaynak önbelleği |
+| `REDIS_ALLOWED_HOSTS` | `127.0.0.1,localhost` | Loopback adresleri dışında kabul edilen Redis host'ları |
+| `TEST_REDIS_URL` | `redis://127.0.0.1:6379/15` | 15 numaralı veritabanını kullanmalı ve `REDIS_URL`'den farklı olmalı; testler içeriğini siler |
+| `CERTSPOTTER_API_KEY` | boş | İsteğe bağlı, daha yüksek istek limiti için |
+| `OTX_API_KEY` | boş | İsteğe bağlı; yoksa AlienVault OTX anahtarsız sorgulanır |
+| `SUBDOMAIN_CACHE_TTL_S` | `86400` | Kaynak sonuçlarının önbellekte kalma süresi (0 kapatır) |
+| `SUBDOMAIN_MAX` | `10000` | Tarama başına tutulan ve doğrulanan en fazla alt alan adı |
+| `HTTP_HOST_LIMIT` | `100` | Tarama başına temas edilen en fazla host (TLS ve HTTP) |
+| `HTTP_MAX_RESPONSE_BYTES` | `5000000` | Yanıt boyutu sınırı; incelenen sayfalar burada kesilir |
+| `PROJECT_URL` | `https://github.com/KayraDev0/shadowspace` | User-Agent'ta gönderilir |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Kabul edilen `Host` başlıkları (DNS rebinding koruması) |
+| `POSTGRES_PASSWORD` | yok (zorunlu) | Yalnızca Docker Compose: veritabanı parolası |
+| `SHADOWSPACE_PORT` | `8080` | Yalnızca Docker Compose: `127.0.0.1` üzerindeki arayüz portu |
+
+### Frontend paket boyutu
+`npm run build` bazı parçaların (chunk) 500 kB'tan büyük olduğu uyarısını verir. Uyarı ham
+(küçültülmüş ama sıkıştırılmamış) boyutla ilgilidir ve 250 KB gzip'lik ilk yükleme bütçesini
+etkilemez: giriş parçası ~183 KB gzip'tir; CSS (~12 KB) ve panel sayfasıyla birlikte ilk yükleme
+yaklaşık 210 KB'tır. Diğer büyük parça Cytoscape'tir (yalnızca grafik sayfası, ~175 KB gzip);
+Recharts (~108 KB gzip) bir grafik gösterildiğinde sayfadan sonra yüklenir. İkisi de yalnızca
+kullanıldıkları yerde `import()` ile yüklenir.
+
+## Üçüncü taraf veri kaynakları
+- **Shodan InternetDB** (IP adresi başına açık portlar, etiketler, CVE'ler; anahtar gerekmez): Shodan
+  hizmetin *"ticari olmayan kullanım için ücretsiz"* olduğunu ve API ile para kazanmanın kurumsal
+  lisans gerektirdiğini belirtir (<https://internetdb.shodan.io/>, 2026-11-27'de kontrol edildi).
+  Sayfa verilerin haftalık güncellendiğini söyler ve bir istek limiti belirtmez; sayfadan bağlantı
+  verilmiş ayrı bir kullanım koşulları belgesi bulamadık. ShadowSpace'i ticari olarak
+  kullanıyorsanız önce lisansı alın. Port ve CVE verileri ShadowSpace tarafından doğrulanmaz.
+- **Team Cymru IP-to-ASN** (DNS): <https://www.team-cymru.com/ip-asn-mapping>.
+
+## Üçüncü taraf kütüphaneler
+Tam bir liste değildir (bkz. `frontend/package.json` ve `backend/pyproject.toml`); bunlar ilişki
+grafiği için eklenenlerdir ve yalnızca grafik sayfası tarafından yüklenir:
+
+| Paket | Sürüm | Lisans |
+|---|---|---|
+| [cytoscape](https://github.com/cytoscape/cytoscape.js) | 3.35.0 | MIT |
+| [cytoscape-fcose](https://github.com/iVis-at-Bilkent/cytoscape.js-fcose) | 2.2.0 | MIT |
+| [cose-base](https://github.com/iVis-at-Bilkent/cose-base) (fcose bağımlılığı) | 2.2.0 | MIT |
+| [layout-base](https://github.com/iVis-at-Bilkent/layout-base) (cose-base bağımlılığı) | 2.0.1 | MIT |
+
+## Güvenlik notları
+- API'de **kimlik doğrulama yoktur**. Yalnızca kendi makinenizde çalıştırın ve bir ağa açmayın.
+  `ALLOWED_HOSTS` kabul edilen `Host` başlığını sınırlar (DNS rebinding koruması).
+- Özel, loopback, link-local ve ayrılmış adreslere giden bağlantılar, bağlantı kurulurken engellenir.
+- Subfinder ayrı bir program olarak çalışır (pasif mod, istek ve süre sınırlı), bu yüzden istekleri
+  ShadowSpace'in HTTP istemcisinden geçmez.
+- Wildcard ile aynı adrese giden gerçek bir kayıt da `wildcard` olarak raporlanır.
+- DNSSEC yalnızca varlık açısından kontrol edilir; imzalar doğrulanmaz.
+- Yaygın selector'larda bulunamayan bir DKIM anahtarı başka bir adla yine de var olabilir.
+
+## ⚖️ Yasal uyarı / Yetkili kullanım
+ShadowSpace güvenlik araştırması, eğitim ve sahibi olduğunuz ya da açıkça yetkilendirildiğiniz alan
+adlarının değerlendirilmesi için tasarlanmıştır. Aktif (Tier 2) özellikler yalnızca sahibi olduğunuz
+veya test etmek için yazılı izniniz bulunan alan adlarında kullanılmalıdır. Geçerli yasalara ve
+kullanılan veri kaynaklarının kullanım koşullarına uymaktan yalnızca kullanıcılar sorumludur.
+Bu yazılım hiçbir garanti olmaksızın "olduğu gibi" sunulmaktadır.
+
+## Lisans
+MIT

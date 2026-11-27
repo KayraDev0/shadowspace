@@ -1,0 +1,58 @@
+- id: EXPOSURE-001
+  category: exposure
+  title_tr: "Veritabanı veya uzak erişim portları internete açık görünüyor"
+  title_en: "Database or remote access ports appear open to the internet"
+  severity: high
+  confidence: medium
+  affects: { field: internetdb.risky_ports.names }
+  condition: { field: internetdb.risky_ports.count, op: gt, value: 0 }
+  evidence: [internetdb.risky_ports.names]
+  why_it_matters_tr: "Bu servisler internetten erişilebiliyorsa parola denemeleri ve veri sızıntısı riski yüksektir. Bilgi Shodan InternetDB'den geliyor, güncel olmayabilir; ShadowSpace port taraması yapmaz."
+  why_it_matters_en: "Services like these invite password guessing and data theft when reachable from the internet. The data comes from Shodan InternetDB and may be stale; ShadowSpace does not scan ports."
+  remediation_tr: "Güvenlik duvarında bu portları kapatın; erişim gerekiyorsa VPN veya IP kısıtlaması kullanın."
+  remediation_en: "Close these ports on the firewall; where access is needed, require a VPN or an IP allow-list."
+  references: ["https://internetdb.shodan.io/"]
+
+- id: EXPOSURE-002
+  category: exposure
+  title_tr: "InternetDB bu adresler için CVE listeliyor (sürüm bilgisinden tahmin, doğrulanmamış)"
+  title_en: "InternetDB lists CVEs for these addresses (inferred from versions, unverified)"
+  severity: medium
+  confidence: low
+  affects: { field: internetdb.cves.names }
+  condition: { field: internetdb.cves.count, op: gt, value: 0 }
+  evidence: [internetdb.cves.names]
+  why_it_matters_tr: "Bu liste sürüm bilgisinden tahmindir ve doğrulanmamıştır. Debian gibi dağıtımlar düzeltmeleri sürüm numarasını değiştirmeden geriye taşıdığı için kayıtların çoğu yanlış pozitif olabilir."
+  why_it_matters_en: "This list is inferred from version numbers and is unverified. Distributions such as Debian backport fixes without changing the version, so many entries may be false positives."
+  remediation_tr: "İlgili sunuculardaki paket sürümlerini ve uygulanan yamaları kendiniz kontrol edin."
+  remediation_en: "Check the package versions and applied patches on these servers yourself."
+  references: ["https://internetdb.shodan.io/", "https://www.debian.org/security/faq#oldversion"]
+
+- id: EXPOSURE-004
+  category: exposure
+  title_tr: "Desteği bitmiş yazılım"
+  title_en: "End-of-life software"
+  severity: medium
+  confidence: medium
+  affects: { field: internetdb.eol.names }
+  condition: { field: internetdb.eol.count, op: gt, value: 0 }
+  evidence: [internetdb.eol.names]
+  why_it_matters_tr: "Shodan bu adresleri desteği bitmiş yazılım çalıştırıyor olarak etiketliyor; böyle yazılımlar artık güvenlik düzeltmesi almaz. Etiket hangi ürün olduğunu belirtmez (kanıtta adresin tüm CPE'leri var) ve bilgi doğrulanmamıştır."
+  why_it_matters_en: "Shodan tags these addresses as running end-of-life software, which no longer receives security fixes. The tag does not say which product (the evidence lists all CPEs of the address) and is unverified."
+  remediation_tr: "Listedeki yazılımların sürümlerini kontrol edin ve desteklenen bir sürüme yükseltin."
+  remediation_en: "Check the versions of the listed software and upgrade to supported releases."
+  references: ["https://internetdb.shodan.io/"]
+
+- id: EXPOSURE-003
+  category: exposure
+  title_tr: "CDN dışında doğrudan görünen sunucu IP adresi"
+  title_en: "Server address visible outside the CDN"
+  severity: info
+  confidence: medium
+  affects: { field: asn.exposed_origin.names }
+  condition: { field: asn.exposed_origin.count, op: gt, value: 0 }
+  evidence: [asn.exposed_origin.names, asn.cdn_hosts]
+  why_it_matters_tr: "Bazı adlar CDN arkasındayken bunlar doğrudan bir sunucuyu gösteriyor. Aynı sunucuysa CDN'in koruması atlanabilir; bu kontrol edilmedi."
+  why_it_matters_en: "Some names are behind a CDN while these point straight at a server. If it is the same server, the CDN's protection can be bypassed; this was not checked."
+  remediation_tr: "Bu adları da CDN arkasına alın veya sunucunun yalnızca CDN adreslerinden bağlantı kabul etmesini sağlayın."
+  remediation_en: "Put these names behind the CDN too, or let the server accept connections from the CDN only."

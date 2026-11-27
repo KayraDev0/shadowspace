@@ -1,0 +1,47 @@
+- id: DOMAIN-001
+  category: domain
+  title_tr: "Alan adının süresi 30 gün içinde doluyor veya dolmuş"
+  title_en: "Domain expires within 30 days or has expired"
+  severity: high
+  confidence: high
+  affects: subject
+  condition: { field: domain.days_until_expiry, op: lte, value: 30 }
+  evidence: [domain.expires_at, domain.registrar]
+  why_it_matters_tr: "Yenilenmeyen alan adında web sitesi ve e-posta durabilir. Süre sonunda alan adı başkası tarafından kaydedilebilir."
+  why_it_matters_en: "If the domain is not renewed, the website and e-mail can stop working. Eventually someone else may register it."
+  remediation_tr: "Alan adını şimdi yenileyin ve otomatik yenilemenin açık, ödeme bilgilerinin güncel olduğunu kontrol edin."
+  remediation_en: "Renew the domain now and check that auto-renewal is on and payment details are current."
+
+- id: DOMAIN-002
+  category: domain
+  title_tr: "Alan adının süresi 90 gün içinde doluyor"
+  title_en: "Domain expires within 90 days"
+  severity: medium
+  confidence: high
+  affects: subject
+  condition:
+    all:
+      - { field: domain.days_until_expiry, op: gt, value: 30 }
+      - { field: domain.days_until_expiry, op: lte, value: 90 }
+  evidence: [domain.expires_at, domain.registrar]
+  why_it_matters_tr: "Yenileme tarihi yaklaşıyor. Gözden kaçarsa web sitesi ve e-posta hizmetleri kesintiye uğrayabilir."
+  why_it_matters_en: "The renewal date is approaching. If it is missed, the website and e-mail may be interrupted."
+  remediation_tr: "Otomatik yenilemeyi etkinleştirin veya yenilemeyi takviminize ekleyin."
+  remediation_en: "Enable auto-renewal or put the renewal on your calendar."
+
+- id: DOMAIN-003
+  category: domain
+  title_tr: "Alan adı 30 günden yeni"
+  title_en: "Domain is less than 30 days old"
+  severity: info
+  confidence: medium
+  affects: subject
+  condition:
+    all:
+      - { field: domain.age_days, op: gte, value: 0 }
+      - { field: domain.age_days, op: lt, value: 30 }
+  evidence: [domain.created_at, domain.registrar]
+  why_it_matters_tr: "Yeni kaydedilen alan adları kimlik avında sık kullanılır. Tek başına bir sorun göstermez, yalnızca bağlam bilgisidir."
+  why_it_matters_en: "Newly registered domains are often used for phishing. On its own this does not indicate a problem and is only context."
+  remediation_tr: "Alan adı sizinse bir işlem gerekmez. Size ait değilse ve markanızı taklit ediyorsa dikkatle inceleyin."
+  remediation_en: "If the domain is yours, nothing is needed. If it is not and it imitates your brand, examine it carefully."

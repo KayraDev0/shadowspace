@@ -1,0 +1,12 @@
+# Autonomous systems of well-known CDN and cloud providers. Written for ShadowSpace from the
+# providers' publicly announced AS numbers; not a complete list.
+# `cdn`: traffic is normally proxied and the real server stays hidden.
+# `cloud`: hosting; the address may well be the server itself.
+# Known limit: Amazon CloudFront shares AWS autonomous systems and counts as `cloud`.
+
+- { name: Cloudflare, kind: cdn, asns: [13335, 209242] }
+- { name: Akamai, kind: cdn, asns: [16625, 20940, 21342] }
+- { name: Fastly, kind: cdn, asns: [54113] }
+- { name: AWS, kind: cloud, asns: [14618, 16509] }
+- { name: Azure, kind: cloud, asns: [8068, 8075] }
+- { name: Google Cloud, kind: cloud, asns: [15169, 396982] }

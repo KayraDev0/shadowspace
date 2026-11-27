@@ -1,0 +1,133 @@
+# Written for ShadowSpace from the headers and cookie names the products themselves document
+# or send by default. No third-party fingerprint data set is included.
+# Patterns are case-insensitive regular expressions; a named group `version` is recorded.
+
+- name: nginx
+  cpe: ['nginx:nginx', 'igor_sysoev:nginx', 'f5:nginx']
+  category: web_server
+  headers: { server: '^nginx(?:/(?P<version>[\d.]+))?' }
+
+- name: Apache HTTP Server
+  cpe: ['apache:http_server']
+  category: web_server
+  headers: { server: '^Apache(?:/(?P<version>[\d.]+))?(?![-\w])' }
+
+- name: Apache Tomcat
+  cpe: ['apache:tomcat']
+  category: web_server
+  headers: { server: '^(?:Apache-Coyote|Apache Tomcat)(?:/(?P<version>[\d.]+))?' }
+
+- name: Microsoft IIS
+  cpe: ['microsoft:internet_information_services', 'microsoft:internet_information_server', 'microsoft:iis']
+  category: web_server
+  headers: { server: '^Microsoft-IIS(?:/(?P<version>[\d.]+))?' }
+
+- name: LiteSpeed
+  category: web_server
+  headers: { server: '^(?:Open)?LiteSpeed' }
+
+- name: Caddy
+  category: web_server
+  headers: { server: '^Caddy' }
+
+- name: OpenResty
+  category: web_server
+  headers: { server: '^openresty(?:/(?P<version>[\d.]+))?' }
+
+- name: OpenSSL
+  cpe: ['openssl:openssl']
+  category: library
+  headers: { server: '\bOpenSSL/(?P<version>[\w.]+)' }
+
+- name: PHP
+  cpe: ['php:php']
+  category: language
+  headers:
+    x-powered-by: '\bPHP(?:/(?P<version>[\d.]+))?'
+    server: '\bPHP/(?P<version>[\d.]+)'
+  cookies: ['^PHPSESSID$']
+
+- name: ASP.NET
+  cpe: ['microsoft:asp.net']
+  category: framework
+  headers:
+    x-aspnet-version: '(?P<version>[\d.]+)'
+    x-aspnetmvc-version: ''
+    x-powered-by: '^ASP\.NET'
+  cookies: ['^ASP\.NET_SessionId$', '^\.AspNetCore\.']
+
+- name: Java Servlet
+  category: language
+  headers: { x-powered-by: '^Servlet(?:/(?P<version>[\d.]+))?' }
+  cookies: ['^JSESSIONID$']
+
+- name: Express
+  category: framework
+  headers: { x-powered-by: '^Express' }
+
+- name: Next.js
+  category: framework
+  headers: { x-powered-by: '^Next\.js(?: (?P<version>[\d.]+))?' }
+  scripts: ['/_next/static/']
+
+- name: Laravel
+  category: framework
+  cookies: ['^laravel_session$']
+
+- name: Django
+  category: framework
+  cookies: ['^csrftoken$']
+
+- name: Cloudflare
+  category: cdn
+  headers: { server: '^cloudflare$', cf-ray: '' }
+  cookies: ['^__cf_bm$']
+
+- name: Amazon CloudFront
+  category: cdn
+  headers: { x-amz-cf-id: '', via: '\(CloudFront\)' }
+
+- name: Amazon S3
+  category: platform
+  headers: { server: '^AmazonS3$' }
+
+- name: Vercel
+  category: platform
+  headers: { server: '^Vercel$', x-vercel-id: '' }
+
+- name: Netlify
+  category: platform
+  headers: { server: '^Netlify', x-nf-request-id: '' }
+
+- name: GitHub Pages
+  category: platform
+  headers: { server: '^GitHub\.com$' }
+
+- name: Fastly
+  category: cdn
+  headers: { x-fastly-request-id: '' }
+
+- name: Akamai
+  category: cdn
+  headers: { server: '^AkamaiGHost' }
+
+- name: Varnish
+  category: cache
+  headers: { via: '\bvarnish\b(?: \(Varnish/(?P<version>[\d.]+)\))?', x-varnish: '' }
+
+# Known only from CPE names (InternetDB).
+- name: Windows
+  category: operating_system
+  cpe: ['microsoft:windows']
+
+- name: Debian
+  category: operating_system
+  cpe: ['debian:debian_linux']
+
+- name: Ubuntu
+  category: operating_system
+  cpe: ['canonical:ubuntu_linux']
+
+- name: Java Runtime
+  category: language
+  cpe: ['oracle:jre']

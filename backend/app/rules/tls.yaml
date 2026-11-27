@@ -1,0 +1,116 @@
+- id: TLS-001
+  category: tls
+  title_tr: "Süresi dolmuş TLS sertifikası"
+  title_en: "Expired TLS certificate"
+  severity: high
+  confidence: high
+  affects: { field: tls.expired.names }
+  condition: { field: tls.expired.count, op: gt, value: 0 }
+  evidence: [tls.expired.names]
+  why_it_matters_tr: "Tarayıcılar bu adlar için güvenlik uyarısı gösterir ve ziyaretçiler siteye güvenle bağlanamaz. Uyarıyı geçmeye alışan kullanıcılar araya girme saldırılarına açık hale gelir."
+  why_it_matters_en: "Browsers show a security warning for these names, so visitors cannot connect safely. People who learn to click through it are easier to intercept."
+  remediation_tr: "Sertifikayı hemen yenileyin ve yenilemeyi otomatikleştirin (ör. ACME)."
+  remediation_en: "Renew the certificate now and automate renewal, for example with ACME."
+  references: ["https://www.rfc-editor.org/rfc/rfc5280"]
+
+- id: TLS-002
+  category: tls
+  title_tr: "TLS sertifikasının süresi 14 gün içinde doluyor"
+  title_en: "TLS certificate expires within 14 days"
+  severity: medium
+  confidence: high
+  affects: { field: tls.expiring.names }
+  condition: { field: tls.expiring.count, op: gt, value: 0 }
+  evidence: [tls.expiring.names]
+  why_it_matters_tr: "Zamanında yenilenmezse tarayıcılar siteyi güvensiz olarak işaretler."
+  why_it_matters_en: "If it is not renewed in time, browsers will mark the site as unsafe."
+  remediation_tr: "Sertifikayı şimdi yenileyin; otomatik yenileme varsa neden çalışmadığını kontrol edin."
+  remediation_en: "Renew it now; if renewal is automated, find out why it has not run."
+
+- id: TLS-003
+  category: tls
+  title_tr: "Kendinden imzalı sertifika kullanılıyor"
+  title_en: "Self-signed certificate in use"
+  severity: medium
+  confidence: high
+  affects: { field: tls.self_signed.names }
+  condition: { field: tls.self_signed.count, op: gt, value: 0 }
+  evidence: [tls.self_signed.names]
+  why_it_matters_tr: "Bu sertifikayı hiçbir güvenilir otorite onaylamadığı için ziyaretçiler gerçek sunucuyu sahtesinden ayıramaz."
+  why_it_matters_en: "No trusted authority vouches for this certificate, so visitors cannot tell the real server from an impostor."
+  remediation_tr: "Güvenilir bir sertifika otoritesinden sertifika alın. Ad yalnızca iç kullanım içinse herkese açık erişimi kapatın."
+  remediation_en: "Get a certificate from a trusted authority, or close public access if the name is for internal use only."
+
+- id: TLS-008
+  category: tls
+  title_tr: "Sertifika zinciri güvenilir bir köke bağlanmıyor"
+  title_en: "Certificate chain does not lead to a trusted root"
+  severity: medium
+  confidence: medium
+  affects: { field: tls.untrusted_root.names }
+  condition: { field: tls.untrusted_root.count, op: gt, value: 0 }
+  evidence: [tls.untrusted_root.names, tls.trust_store]
+  why_it_matters_tr: "Zincir Mozilla kök listesindeki bir köke ulaşmıyor, bu yüzden tarayıcılar uyarı gösterebilir. Neden bilinmeyen veya artık güvenilmeyen bir otorite ya da eksik gönderilen bir ara sertifika olabilir; bazı tarayıcılar eksik sertifikayı kendisi tamamlar."
+  why_it_matters_en: "The chain does not reach a root on Mozilla's list, so browsers may warn visitors. The cause can be an unknown or no longer trusted authority, or a missing intermediate certificate, which some browsers fetch themselves."
+  remediation_tr: "Güvenilir bir otoritenin sertifikasını kullanın ve sunucunun tüm ara sertifikaları gönderdiğini doğrulayın."
+  remediation_en: "Use a certificate from a trusted authority and make sure the server sends every intermediate certificate."
+  references: ["https://www.rfc-editor.org/rfc/rfc5280#section-6"]
+
+- id: TLS-004
+  category: tls
+  title_tr: "Sertifika host adıyla eşleşmiyor"
+  title_en: "Certificate does not match the host name"
+  severity: medium
+  confidence: high
+  affects: { field: tls.hostname_mismatch.names }
+  condition: { field: tls.hostname_mismatch.count, op: gt, value: 0 }
+  evidence: [tls.hostname_mismatch.names]
+  why_it_matters_tr: "Sunucunun gönderdiği sertifika başka bir ada ait, bu yüzden tarayıcılar uyarı gösterir. Ad kullanılmıyorsa unutulmuş bir kayıt olabilir."
+  why_it_matters_en: "The server presents a certificate for another name, so browsers warn visitors. An unused name may also be a forgotten record."
+  remediation_tr: "Bu adı da kapsayan bir sertifika kurun veya ad kullanılmıyorsa DNS kaydını kaldırın."
+  remediation_en: "Install a certificate that covers this name, or remove the DNS record if it is unused."
+  references: ["https://www.rfc-editor.org/rfc/rfc9525"]
+
+- id: TLS-005
+  category: tls
+  title_tr: "Zayıf sertifika anahtarı (RSA 2048 bitten kısa)"
+  title_en: "Weak certificate key (RSA below 2048 bits)"
+  severity: medium
+  confidence: high
+  affects: { field: tls.weak_key.names }
+  condition: { field: tls.weak_key.count, op: gt, value: 0 }
+  evidence: [tls.weak_key.names]
+  why_it_matters_tr: "Kısa anahtarlar bugünkü güvenlik beklentisini karşılamaz ve zamanla kırılabilir hale gelir."
+  why_it_matters_en: "Short keys no longer meet current expectations and become practical to break over time."
+  remediation_tr: "En az 2048 bit RSA veya ECDSA P-256 anahtarıyla yeni sertifika alın."
+  remediation_en: "Issue a new certificate with an RSA key of at least 2048 bits or an ECDSA P-256 key."
+
+- id: TLS-006
+  category: tls
+  title_tr: "Sertifika zincirinde SHA-1 (veya daha zayıf) imza"
+  title_en: "SHA-1 (or weaker) signature in the certificate chain"
+  severity: medium
+  confidence: high
+  affects: { field: tls.weak_signature.names }
+  condition: { field: tls.weak_signature.count, op: gt, value: 0 }
+  evidence: [tls.weak_signature.names]
+  why_it_matters_tr: "SHA-1 için sahte imza üretmek mümkün hale geldi; modern tarayıcılar bu imzalara güvenmez."
+  why_it_matters_en: "Forging SHA-1 signatures has become possible, and modern browsers no longer trust them."
+  remediation_tr: "SHA-256 ile imzalanmış bir sertifika ve ara sertifika kullanın."
+  remediation_en: "Use a certificate and intermediate certificates signed with SHA-256."
+  references: ["https://shattered.io/"]
+
+- id: TLS-007
+  category: tls
+  title_tr: "Eski TLS sürümü (1.0 / 1.1) kullanılıyor"
+  title_en: "Legacy TLS version (1.0 / 1.1) negotiated"
+  severity: medium
+  confidence: high
+  affects: { field: tls.legacy_protocol.names }
+  condition: { field: tls.legacy_protocol.count, op: gt, value: 0 }
+  evidence: [tls.legacy_protocol.names]
+  why_it_matters_tr: "Tek el sıkışmada sunucu en fazla bu eski sürümde anlaştı. Bu sürümler bilinen zayıflıklar taşır ve kullanımdan kaldırıldı."
+  why_it_matters_en: "In a single handshake the server agreed on nothing newer than this. These versions have known weaknesses and are deprecated."
+  remediation_tr: "TLS 1.2 ve 1.3'ü etkinleştirin, 1.0 ve 1.1'i kapatın."
+  remediation_en: "Enable TLS 1.2 and 1.3 and turn off 1.0 and 1.1."
+  references: ["https://www.rfc-editor.org/rfc/rfc8996"]

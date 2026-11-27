@@ -1,0 +1,51 @@
+# Display names for CPEs from InternetDB that no fingerprint in rules/tech covers (a
+# `cpe` entry there wins, so that both sources are listed under one name). Written for
+# ShadowSpace; keys are `vendor:product`. Anything else gets a name built from the two.
+# A `category` is one of those used in rules/tech, or developer_tool; the default is `other`
+# (`operating_system` for operating system CPEs).
+products:
+  "adobe:dreamweaver": { name: Adobe Dreamweaver, category: developer_tool }
+  "adobe:coldfusion": { name: Adobe ColdFusion, category: framework }
+  "microsoft:frontpage": { name: Microsoft FrontPage, category: developer_tool }
+  "microsoft:visual_studio": { name: Microsoft Visual Studio, category: developer_tool }
+  "microsoft:exchange_server": { name: Microsoft Exchange Server }
+  "microsoft:sql_server": { name: Microsoft SQL Server }
+  "jquery:jquery_ui": { name: jQuery UI, category: ui }
+  "jqueryui:jquery_ui": { name: jQuery UI, category: ui }
+  "openbsd:openssh": { name: OpenSSH }
+  "oracle:mysql": { name: MySQL }
+  "mysql:mysql": { name: MySQL }
+  "mariadb:mariadb": { name: MariaDB }
+  "postgresql:postgresql": { name: PostgreSQL }
+  "redis:redis": { name: Redis }
+  "redislabs:redis": { name: Redis }
+  "mongodb:mongodb": { name: MongoDB }
+  "elastic:elasticsearch": { name: Elasticsearch }
+  "isc:bind": { name: ISC BIND }
+  "linux:linux_kernel": { name: Linux, category: operating_system }
+  "redhat:enterprise_linux": { name: Red Hat Enterprise Linux, category: operating_system }
+  "centos:centos": { name: CentOS, category: operating_system }
+
+# How a word is written in a name built from the vendor and product.
+words:
+  api: API
+  cms: CMS
+  dns: DNS
+  ftp: FTP
+  http: HTTP
+  https: HTTPS
+  iis: IIS
+  imap: IMAP
+  ip: IP
+  pop3: POP3
+  smtp: SMTP
+  sql: SQL
+  ssh: SSH
+  ssl: SSL
+  tls: TLS
+  vpn: VPN
+  asp.net: ASP.NET
+  ios: iOS
+  os: OS
+  nginx: nginx
+  jquery: jQuery

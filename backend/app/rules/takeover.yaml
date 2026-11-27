@@ -1,0 +1,43 @@
+- id: TAKEOVER-001
+  category: takeover
+  title_tr: "Ele geçirme adayı: boşta kalan CNAME, ele geçirmeye açık servis"
+  title_en: "Takeover candidate: dangling CNAME to a claimable service"
+  severity: critical
+  confidence: medium
+  affects: { field: takeover.claimable.names }
+  condition: { field: takeover.claimable.count, op: gt, value: 0 }
+  evidence: [takeover.claimable.names]
+  why_it_matters_tr: "CNAME artık var olmayan bir kaynağı gösteriyor ve bu serviste aynı ad başkasınca oluşturulabilir; böylece sizin alan adınızda içerik yayınlanabilir. Bu bir adaydır, doğrulanmamıştır."
+  why_it_matters_en: "The CNAME points to a resource that no longer exists, and this service may let someone else create it and publish under your domain. This is a candidate and has not been verified."
+  remediation_tr: "CNAME kaydını hemen silin veya hedef kaynağı kendi hesabınızda yeniden oluşturun."
+  remediation_en: "Delete the CNAME record now, or recreate the target resource in your own account."
+  references: ["https://developer.mozilla.org/en-US/docs/Web/Security/Subdomain_takeovers"]
+
+- id: TAKEOVER-002
+  category: takeover
+  title_tr: "Ele geçirme adayı: boşta kalan CNAME"
+  title_en: "Takeover candidate: dangling CNAME"
+  severity: high
+  confidence: medium
+  affects: { field: takeover.dangling.names }
+  condition: { field: takeover.dangling.count, op: gt, value: 0 }
+  evidence: [takeover.dangling.names]
+  why_it_matters_tr: "CNAME var olmayan bir üçüncü taraf adı gösteriyor. O ad veya alan adı yeniden alınabiliyorsa başkası sizin adınız üzerinden içerik sunabilir; bu doğrulanmadı."
+  why_it_matters_en: "The CNAME points to a third-party name that does not exist. If that name or its domain can be registered, someone else could serve content under yours; this was not verified."
+  remediation_tr: "Kayıt hâlâ gerekli değilse silin; gerekliyse hedefi düzeltin."
+  remediation_en: "Delete the record if it is no longer needed; otherwise correct its target."
+  references: ["https://developer.mozilla.org/en-US/docs/Web/Security/Subdomain_takeovers"]
+
+- id: TAKEOVER-003
+  category: takeover
+  title_tr: "Ele geçirme adayı: servis \"kaynak yok\" sayfası gösteriyor"
+  title_en: "Takeover candidate: the service says nothing is there"
+  severity: medium
+  confidence: medium
+  affects: { field: takeover.fingerprint.names }
+  condition: { field: takeover.fingerprint.count, op: gt, value: 0 }
+  evidence: [takeover.fingerprint.names]
+  why_it_matters_tr: "Üçüncü taraf servis bu ad için bir kaynak bulunmadığını söylüyor, ancak DNS hedefi hâlâ var. Servis sahiplik doğrulaması istiyor olabilir; ele geçirme denenmedi."
+  why_it_matters_en: "The provider says there is no resource for this name, although the DNS target still exists. The provider may require ownership proof; no takeover was attempted."
+  remediation_tr: "Servisteki kaynağı yeniden bağlayın veya kullanılmayan CNAME kaydını silin."
+  remediation_en: "Reconnect the resource at the provider, or delete the unused CNAME record."

@@ -1,0 +1,89 @@
+- id: SUBDOMAIN-001
+  category: subdomain
+  title_tr: "Wildcard DNS etkin"
+  title_en: "Wildcard DNS is enabled"
+  severity: info
+  confidence: high
+  affects: { field: subdomain.wildcard.zones }
+  condition: { field: subdomain.wildcard.enabled, op: eq, value: true }
+  evidence: [subdomain.wildcard.zones]
+  why_it_matters_tr: "Var olmayan alt alan adları da yanıt veriyor. Bu bir hata değildir, ancak unutulmuş veya sahte adların fark edilmesini zorlaştırır."
+  why_it_matters_en: "Names that were never created still get an answer. This is not an error, but it makes forgotten or made-up names harder to spot."
+  remediation_tr: "Wildcard kaydına gerçekten ihtiyacınız yoksa kaldırın ve yalnızca kullandığınız adlar için kayıt tanımlayın."
+  remediation_en: "If you do not need the wildcard record, remove it and create records only for the names you use."
+  references: ["https://www.rfc-editor.org/rfc/rfc4592"]
+
+- id: SUBDOMAIN-002
+  category: subdomain
+  title_tr: "Alt alan adları iç ağ IP adresine çözülüyor"
+  title_en: "Subdomains resolve to internal IP addresses"
+  severity: low
+  confidence: high
+  affects: { field: subdomain.private_ip.names }
+  condition: { field: subdomain.private_ip.count, op: gt, value: 0 }
+  evidence: [subdomain.private_ip.names]
+  why_it_matters_tr: "Herkese açık DNS kayıtları iç ağınızdaki adresleri gösteriyor. Bu, ağ yapınız hakkında dışarıdakilere bilgi verir."
+  why_it_matters_en: "Public DNS records show addresses from your internal network. This tells outsiders something about how your network is laid out."
+  remediation_tr: "Bu kayıtları yalnızca iç ağda kullanılan bir DNS sunucusuna taşıyın."
+  remediation_en: "Move these records to a DNS server that only your internal network can query."
+  references: ["https://www.rfc-editor.org/rfc/rfc1918"]
+
+- id: SUBDOMAIN-003
+  category: subdomain
+  title_tr: "Geliştirme veya test ortamı adları herkese açık çözülüyor"
+  title_en: "Development or test environment names resolve publicly"
+  severity: low
+  confidence: medium
+  affects: { field: subdomain.dev.names }
+  condition: { field: subdomain.dev.count, op: gt, value: 0 }
+  evidence: [subdomain.dev.names]
+  why_it_matters_tr: "Adlarına göre bunlar test veya geliştirme ortamı olabilir; bu tür ortamlar çoğu zaman daha zayıf korunur. Tespit yalnızca ada ve DNS kaydına dayanır, erişilebilirlik kontrol edilmedi."
+  why_it_matters_en: "Their names suggest test or development systems, which are often less protected. This is based on the name and the DNS record only; reachability was not checked."
+  remediation_tr: "Gerekmeyen kayıtları kaldırın; gerekli olanlara erişimi VPN veya IP kısıtlamasıyla sınırlayın."
+  remediation_en: "Remove records you no longer need and restrict the rest with a VPN or an IP allow-list."
+
+- id: SUBDOMAIN-004
+  category: subdomain
+  title_tr: "Hassas servis adları DNS'te görünüyor"
+  title_en: "Sensitive service names are visible in DNS"
+  severity: info
+  confidence: medium
+  affects: { field: subdomain.sensitive.names }
+  condition: { field: subdomain.sensitive.count, op: gt, value: 0 }
+  evidence: [subdomain.sensitive.names]
+  why_it_matters_tr: "Bu adlar yönetim veya uzaktan erişim servislerini düşündürüyor ve saldırganların ilgisini çekebilir. Servisin gerçekten açık olup olmadığı kontrol edilmedi."
+  why_it_matters_en: "These names suggest administration or remote access services, which attract attention. Whether a service is actually reachable was not checked."
+  remediation_tr: "Bu servislerde güçlü kimlik doğrulama ve çok faktörlü girişin açık olduğunu doğrulayın; mümkünse erişimi VPN arkasına alın."
+  remediation_en: "Make sure these services require strong, multi-factor sign-in and, where possible, put them behind a VPN."
+
+- id: SUBDOMAIN-005
+  category: subdomain
+  title_tr: "Sertifika kayıtlarındaki birçok alt alan adı artık çözülmüyor"
+  title_en: "Many subdomains seen in certificate logs no longer resolve"
+  severity: info
+  confidence: medium
+  affects: { field: subdomain.stale_certificates.names }
+  condition: { field: subdomain.stale_certificates.count, op: gte, value: 10 }
+  evidence:
+    - subdomain.stale_certificates.count
+    - subdomain.stale_certificates.by_source
+    - subdomain.stale_certificates.names
+  why_it_matters_tr: "Geçmişte sertifika alınmış bu adlar eski altyapının izi olabilir. Bazıları yalnızca iç ağda tanımlı da olabilir."
+  why_it_matters_en: "These names once had certificates and may be traces of retired systems. Some may simply exist on an internal network only."
+  remediation_tr: "Listeyi gözden geçirin; kullanımdan kalkan sistemlere ait sertifika, DNS ve bulut kaynaklarının temizlendiğinden emin olun."
+  remediation_en: "Review the list and make sure certificates, DNS records and cloud resources of retired systems have been cleaned up."
+  references: ["https://www.rfc-editor.org/rfc/rfc6962"]
+
+- id: SUBDOMAIN-006
+  category: subdomain
+  title_tr: "Üçüncü taraf servislere yönlenen CNAME kayıtları var"
+  title_en: "CNAME records point to third-party services"
+  severity: info
+  confidence: high
+  affects: { field: subdomain.third_party_cname.names }
+  condition: { field: subdomain.third_party_cname.count, op: gt, value: 0 }
+  evidence: [subdomain.third_party_cname.names]
+  why_it_matters_tr: "Bu adlar başka bir sağlayıcının altyapısına bağlı. Oradaki hesap veya kaynak silinip CNAME kalırsa, ad başkası tarafından ele geçirilebilir; bu durum henüz kontrol edilmedi."
+  why_it_matters_en: "These names depend on another provider. If the resource there is deleted but the CNAME stays, someone else might claim the name; this has not been checked yet."
+  remediation_tr: "Her kaydın hâlâ kullanıldığını doğrulayın ve kullanılmayan CNAME kayıtlarını silin."
+  remediation_en: "Confirm that each record is still in use and delete CNAME records that are not."

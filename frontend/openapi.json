@@ -1,0 +1,3680 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ShadowSpace API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investigations": {
+      "post": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Create Investigation",
+        "operationId": "create_investigation_api_investigations_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvestigationCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvestigationSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainRejected"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "description": "job queue unavailable"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "List Investigations",
+        "operationId": "list_investigations_api_investigations_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvestigationList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investigations/{investigation_id}": {
+      "get": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Read Investigation",
+        "operationId": "read_investigation_api_investigations__investigation_id__get",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvestigationDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investigations/{investigation_id}/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "summary": "Investigation Events",
+        "operationId": "investigation_events_api_investigations__investigation_id__events_get",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`progress` and `end` events carrying InvestigationProgress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvestigationProgress"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investigations/{investigation_id}/assets": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List Assets",
+        "operationId": "list_assets_api_investigations__investigation_id__assets_get",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AssetType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssetList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investigations/{investigation_id}/relations": {
+      "get": {
+        "tags": [
+          "assets"
+        ],
+        "summary": "List Relations",
+        "operationId": "list_relations_api_investigations__investigation_id__relations_get",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investigations/{investigation_id}/findings": {
+      "get": {
+        "tags": [
+          "findings"
+        ],
+        "summary": "List Findings",
+        "description": "Most severe first.",
+        "operationId": "list_findings_api_investigations__investigation_id__findings_get",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          },
+          {
+            "name": "severity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Severity"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investigations/{investigation_id}/graph": {
+      "get": {
+        "tags": [
+          "graph"
+        ],
+        "summary": "Get Graph",
+        "description": "Nodes and edges of the footprint graph; large scans are grouped on the server.",
+        "operationId": "get_graph_api_investigations__investigation_id__graph_get",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NodeKind"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Types"
+            }
+          },
+          {
+            "name": "min_confidence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/Confidence",
+              "default": "medium"
+            }
+          },
+          {
+            "name": "with_findings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "With Findings"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/GroupMode"
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "name": "expand",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expand"
+            }
+          },
+          {
+            "name": "max_nodes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 50,
+              "default": 1000,
+              "title": "Max Nodes"
+            }
+          },
+          {
+            "name": "changes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Changes"
+            }
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Base"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investigations/{investigation_id}/diff": {
+      "get": {
+        "tags": [
+          "diff"
+        ],
+        "summary": "Get Diff",
+        "description": "What changed since `base`, by default the previous finished scan of the domain.",
+        "operationId": "get_diff_api_investigations__investigation_id__diff_get",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          },
+          {
+            "name": "base",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Base"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/DiffMode",
+              "default": "current_rules"
+            }
+          },
+          {
+            "name": "include_low_confidence",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Low Confidence"
+            }
+          },
+          {
+            "name": "asset_limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 10000,
+              "minimum": 1,
+              "default": 1000,
+              "title": "Asset Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiffOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/domains/{domain}/history": {
+      "get": {
+        "tags": [
+          "diff"
+        ],
+        "summary": "Get History",
+        "description": "Scans of a domain, newest first, with the grades their stored findings give.",
+        "operationId": "get_history_api_domains__domain__history_get",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investigations/{investigation_id}/report": {
+      "get": {
+        "tags": [
+          "reports"
+        ],
+        "summary": "Get Report",
+        "description": "The printable report; changes are against the previous finished scan, if any.",
+        "operationId": "get_report_api_investigations__investigation_id__report_get",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Appendix": {
+        "properties": {
+          "subdomains": {
+            "items": {
+              "$ref": "#/components/schemas/SubdomainRow"
+            },
+            "type": "array",
+            "title": "Subdomains"
+          },
+          "subdomains_total": {
+            "type": "integer",
+            "title": "Subdomains Total"
+          },
+          "subdomains_truncated": {
+            "type": "boolean",
+            "title": "Subdomains Truncated"
+          },
+          "subdomains_low_confidence": {
+            "type": "integer",
+            "title": "Subdomains Low Confidence"
+          },
+          "certificates": {
+            "items": {
+              "$ref": "#/components/schemas/CertificateRow"
+            },
+            "type": "array",
+            "title": "Certificates"
+          },
+          "ports": {
+            "items": {
+              "$ref": "#/components/schemas/PortRow"
+            },
+            "type": "array",
+            "title": "Ports"
+          },
+          "technologies": {
+            "items": {
+              "$ref": "#/components/schemas/TechnologyRow"
+            },
+            "type": "array",
+            "title": "Technologies"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EmailRecords"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "subdomains",
+          "subdomains_total",
+          "subdomains_truncated",
+          "subdomains_low_confidence",
+          "certificates",
+          "ports",
+          "technologies",
+          "email"
+        ],
+        "title": "Appendix"
+      },
+      "AssetDiff": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "change": {
+            "$ref": "#/components/schemas/Change"
+          },
+          "comparable": {
+            "type": "boolean",
+            "title": "Comparable"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotComparable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/AttributeChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "value",
+          "change",
+          "comparable"
+        ],
+        "title": "AssetDiff"
+      },
+      "AssetList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AssetOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "AssetList"
+      },
+      "AssetOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/AssetType"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "attributes": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Attributes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "value",
+          "attributes"
+        ],
+        "title": "AssetOut"
+      },
+      "AssetRef": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "AssetRef"
+      },
+      "AssetRefOut": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "value"
+        ],
+        "title": "AssetRefOut"
+      },
+      "AssetType": {
+        "type": "string",
+        "enum": [
+          "domain",
+          "subdomain",
+          "ip",
+          "cert",
+          "mx",
+          "ns",
+          "asn",
+          "technology",
+          "txt"
+        ],
+        "title": "AssetType"
+      },
+      "AttributeChange": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "before": {
+            "title": "Before"
+          },
+          "after": {
+            "title": "After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "AttributeChange"
+      },
+      "CategoryGradeOut": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Grade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "$ref": "#/components/schemas/GradeReason"
+          },
+          "worst_severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Severity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rule_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rule Ids"
+          },
+          "incomplete": {
+            "type": "boolean",
+            "title": "Incomplete"
+          },
+          "coverage": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageOut"
+            },
+            "type": "array",
+            "title": "Coverage"
+          },
+          "https_unseen": {
+            "type": "integer",
+            "title": "Https Unseen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "grade",
+          "reason",
+          "worst_severity",
+          "rule_ids",
+          "incomplete",
+          "coverage",
+          "https_unseen"
+        ],
+        "title": "CategoryGradeOut"
+      },
+      "CertificateRow": {
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "subject_cn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Cn"
+          },
+          "issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issuer"
+          },
+          "not_after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not After"
+          },
+          "hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hosts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sha256",
+          "subject_cn",
+          "issuer",
+          "not_after",
+          "hosts"
+        ],
+        "title": "CertificateRow"
+      },
+      "Change": {
+        "type": "string",
+        "enum": [
+          "new",
+          "gone",
+          "changed",
+          "resolved",
+          "persisting",
+          "severity_changed"
+        ],
+        "title": "Change"
+      },
+      "ChangedLimitOut": {
+        "properties": {
+          "setting": {
+            "type": "string",
+            "title": "Setting"
+          },
+          "used": {
+            "type": "integer",
+            "title": "Used"
+          },
+          "current": {
+            "type": "integer",
+            "title": "Current"
+          }
+        },
+        "type": "object",
+        "required": [
+          "setting",
+          "used",
+          "current"
+        ],
+        "title": "ChangedLimitOut",
+        "description": "A limit this scan ran with that a new scan would not use."
+      },
+      "CollectorState": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "tier": {
+            "type": "integer",
+            "title": "Tier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RunStatus"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "stats": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Stats"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "tier",
+          "status",
+          "duration_ms",
+          "errors"
+        ],
+        "title": "CollectorState"
+      },
+      "Confidence": {
+        "type": "string",
+        "enum": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Confidence"
+      },
+      "CoverageDiff": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "base": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageOut"
+            },
+            "type": "array",
+            "title": "Base"
+          },
+          "head": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageOut"
+            },
+            "type": "array",
+            "title": "Head"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "base",
+          "head"
+        ],
+        "title": "CoverageDiff"
+      },
+      "CoverageOut": {
+        "properties": {
+          "limit": {
+            "$ref": "#/components/schemas/LimitKind"
+          },
+          "selected": {
+            "type": "integer",
+            "title": "Selected"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "at_least": {
+            "type": "boolean",
+            "title": "At Least"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit",
+          "selected",
+          "total",
+          "at_least"
+        ],
+        "title": "CoverageOut",
+        "description": "What a configured limit let through: `selected` of `total`."
+      },
+      "DiffCounts": {
+        "properties": {
+          "assets_new": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Assets New"
+          },
+          "assets_gone": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Assets Gone"
+          },
+          "assets_changed": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Assets Changed"
+          },
+          "assets_not_comparable": {
+            "type": "integer",
+            "title": "Assets Not Comparable"
+          },
+          "findings_new": {
+            "$ref": "#/components/schemas/SeverityCounts"
+          },
+          "findings_resolved": {
+            "type": "integer",
+            "title": "Findings Resolved"
+          },
+          "findings_persisting": {
+            "type": "integer",
+            "title": "Findings Persisting"
+          },
+          "findings_severity_changed": {
+            "type": "integer",
+            "title": "Findings Severity Changed"
+          },
+          "findings_not_comparable": {
+            "type": "integer",
+            "title": "Findings Not Comparable"
+          },
+          "finding_assets_added": {
+            "type": "integer",
+            "title": "Finding Assets Added"
+          },
+          "finding_assets_removed": {
+            "type": "integer",
+            "title": "Finding Assets Removed"
+          },
+          "grades_changed": {
+            "type": "integer",
+            "title": "Grades Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assets_new",
+          "assets_gone",
+          "assets_changed",
+          "assets_not_comparable",
+          "findings_new",
+          "findings_resolved",
+          "findings_persisting",
+          "findings_severity_changed",
+          "findings_not_comparable",
+          "finding_assets_added",
+          "finding_assets_removed",
+          "grades_changed"
+        ],
+        "title": "DiffCounts"
+      },
+      "DiffMode": {
+        "type": "string",
+        "enum": [
+          "current_rules",
+          "stored"
+        ],
+        "title": "DiffMode"
+      },
+      "DiffOut": {
+        "properties": {
+          "head": {
+            "$ref": "#/components/schemas/InvestigationSummary"
+          },
+          "base": {
+            "$ref": "#/components/schemas/InvestigationSummary"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/DiffMode"
+          },
+          "include_low_confidence": {
+            "type": "boolean",
+            "title": "Include Low Confidence"
+          },
+          "matching": {
+            "$ref": "#/components/schemas/FindingMatching"
+          },
+          "ruleset": {
+            "$ref": "#/components/schemas/RulesetCheck"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/DiffSummary"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeDiff"
+          },
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/GradeDiff"
+            },
+            "type": "array",
+            "title": "Grades"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingDiff"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetDiff"
+            },
+            "type": "array",
+            "title": "Assets"
+          },
+          "assets_total": {
+            "type": "integer",
+            "title": "Assets Total"
+          },
+          "assets_truncated": {
+            "type": "boolean",
+            "title": "Assets Truncated"
+          }
+        },
+        "type": "object",
+        "required": [
+          "head",
+          "base",
+          "mode",
+          "include_low_confidence",
+          "matching",
+          "ruleset",
+          "summary",
+          "scope",
+          "grades",
+          "findings",
+          "assets",
+          "assets_total",
+          "assets_truncated"
+        ],
+        "title": "DiffOut"
+      },
+      "DiffSummary": {
+        "properties": {
+          "text_tr": {
+            "type": "string",
+            "title": "Text Tr"
+          },
+          "text_en": {
+            "type": "string",
+            "title": "Text En"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/DiffCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text_tr",
+          "text_en",
+          "counts"
+        ],
+        "title": "DiffSummary"
+      },
+      "DomainError": {
+        "type": "string",
+        "enum": [
+          "empty",
+          "too_long",
+          "not_a_domain",
+          "ip_address",
+          "reserved_name",
+          "single_label",
+          "invalid_label",
+          "unknown_suffix",
+          "public_suffix"
+        ],
+        "title": "DomainError"
+      },
+      "DomainHistory": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain",
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "DomainHistory"
+      },
+      "DomainRejected": {
+        "properties": {
+          "detail": {
+            "$ref": "#/components/schemas/ValidationErrorDetail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "DomainRejected"
+      },
+      "EmailRecords": {
+        "properties": {
+          "mx": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mx"
+          },
+          "null_mx": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Null Mx"
+          },
+          "spf": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Spf"
+          },
+          "dmarc": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dmarc"
+          },
+          "dmarc_policy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dmarc Policy"
+          },
+          "dkim_selectors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Dkim Selectors"
+          },
+          "dkim_checked": {
+            "type": "integer",
+            "title": "Dkim Checked"
+          },
+          "mta_sts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mta Sts"
+          },
+          "tls_rpt": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tls Rpt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mx",
+          "null_mx",
+          "spf",
+          "dmarc",
+          "dmarc_policy",
+          "dkim_selectors",
+          "dkim_checked",
+          "mta_sts",
+          "tls_rpt"
+        ],
+        "title": "EmailRecords"
+      },
+      "EvidenceItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "value"
+        ],
+        "title": "EvidenceItem"
+      },
+      "ExecutiveSummary": {
+        "properties": {
+          "sentences_tr": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sentences Tr"
+          },
+          "sentences_en": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sentences En"
+          },
+          "top_rule_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Top Rule Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sentences_tr",
+          "sentences_en",
+          "top_rule_ids"
+        ],
+        "title": "ExecutiveSummary"
+      },
+      "FindingDiff": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "title_tr": {
+            "type": "string",
+            "title": "Title Tr"
+          },
+          "title_en": {
+            "type": "string",
+            "title": "Title En"
+          },
+          "change": {
+            "$ref": "#/components/schemas/Change"
+          },
+          "comparable": {
+            "type": "boolean",
+            "title": "Comparable"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotComparable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FindingNote"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before_severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Severity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetRefOut"
+            },
+            "type": "array",
+            "title": "Assets"
+          },
+          "assets_gone": {
+            "items": {
+              "$ref": "#/components/schemas/AssetRefOut"
+            },
+            "type": "array",
+            "title": "Assets Gone"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "category",
+          "severity",
+          "confidence",
+          "title_tr",
+          "title_en",
+          "change",
+          "comparable",
+          "assets"
+        ],
+        "title": "FindingDiff",
+        "description": "One rule and one kind of change, with the assets it applies to."
+      },
+      "FindingLinks": {
+        "type": "string",
+        "enum": [
+          "stored",
+          "matched",
+          "mixed",
+          "none"
+        ],
+        "title": "FindingLinks",
+        "description": "How findings were placed on nodes."
+      },
+      "FindingList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FindingOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "FindingList"
+      },
+      "FindingMatching": {
+        "type": "string",
+        "enum": [
+          "rules",
+          "stored_ids",
+          "names",
+          "mixed"
+        ],
+        "title": "FindingMatching"
+      },
+      "FindingNote": {
+        "type": "string",
+        "enum": [
+          "new_rule",
+          "rule_updated",
+          "method_changed",
+          "method_unknown"
+        ],
+        "title": "FindingNote"
+      },
+      "FindingOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "asset_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asset Id"
+          },
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "title_tr": {
+            "type": "string",
+            "title": "Title Tr"
+          },
+          "title_en": {
+            "type": "string",
+            "title": "Title En"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Evidence"
+          },
+          "explanation_tr": {
+            "type": "string",
+            "title": "Explanation Tr"
+          },
+          "explanation_en": {
+            "type": "string",
+            "title": "Explanation En"
+          },
+          "remediation_tr": {
+            "type": "string",
+            "title": "Remediation Tr"
+          },
+          "remediation_en": {
+            "type": "string",
+            "title": "Remediation En"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "References"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "asset_id",
+          "rule_id",
+          "category",
+          "severity",
+          "confidence",
+          "title_tr",
+          "title_en",
+          "evidence",
+          "explanation_tr",
+          "explanation_en",
+          "remediation_tr",
+          "remediation_en"
+        ],
+        "title": "FindingOut"
+      },
+      "Grade": {
+        "type": "string",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "F"
+        ],
+        "title": "Grade"
+      },
+      "GradeDiff": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Grade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Grade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "before_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GradeReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "after_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GradeReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comparable": {
+            "type": "boolean",
+            "title": "Comparable"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NotComparable"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "before",
+          "after",
+          "before_reason",
+          "after_reason",
+          "comparable"
+        ],
+        "title": "GradeDiff"
+      },
+      "GradeReason": {
+        "type": "string",
+        "enum": [
+          "no_issues",
+          "worst_severity",
+          "repeated",
+          "not_evaluated",
+          "tls_not_used",
+          "no_cname"
+        ],
+        "title": "GradeReason"
+      },
+      "GraphEdge": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "reversed": {
+            "type": "boolean",
+            "title": "Reversed",
+            "default": false
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count",
+            "default": 1
+          },
+          "highlight": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Highlight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "target",
+          "type"
+        ],
+        "title": "GraphEdge"
+      },
+      "GraphGroup": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/GroupKind"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "hidden": {
+            "type": "integer",
+            "title": "Hidden"
+          },
+          "sample": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sample"
+          },
+          "changes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "kind",
+          "size",
+          "hidden",
+          "sample"
+        ],
+        "title": "GraphGroup"
+      },
+      "GraphGrouping": {
+        "properties": {
+          "applied": {
+            "items": {
+              "$ref": "#/components/schemas/GroupKind"
+            },
+            "type": "array",
+            "title": "Applied"
+          },
+          "auto_large": {
+            "type": "boolean",
+            "title": "Auto Large"
+          },
+          "limited": {
+            "type": "boolean",
+            "title": "Limited"
+          },
+          "risky_kept": {
+            "type": "integer",
+            "title": "Risky Kept",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "applied",
+          "auto_large",
+          "limited"
+        ],
+        "title": "GraphGrouping"
+      },
+      "GraphNode": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/NodeKind"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "root": {
+            "type": "boolean",
+            "title": "Root",
+            "default": false
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Severity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finding_count": {
+            "type": "integer",
+            "title": "Finding Count",
+            "default": 0
+          },
+          "finding_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Finding Ids"
+          },
+          "badges": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Badges"
+          },
+          "facts": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Facts"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GraphGroup"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "member_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Member Of"
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "label",
+          "confidence"
+        ],
+        "title": "GraphNode"
+      },
+      "GraphOut": {
+        "properties": {
+          "root_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root Id"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/GraphStats"
+          },
+          "grouping": {
+            "$ref": "#/components/schemas/GraphGrouping"
+          },
+          "finding_links": {
+            "$ref": "#/components/schemas/FindingLinks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "root_id",
+          "nodes",
+          "edges",
+          "stats",
+          "grouping",
+          "finding_links"
+        ],
+        "title": "GraphOut"
+      },
+      "GraphStats": {
+        "properties": {
+          "assets": {
+            "type": "integer",
+            "title": "Assets"
+          },
+          "relations": {
+            "type": "integer",
+            "title": "Relations"
+          },
+          "nodes": {
+            "type": "integer",
+            "title": "Nodes"
+          },
+          "edges": {
+            "type": "integer",
+            "title": "Edges"
+          },
+          "grouped": {
+            "type": "integer",
+            "title": "Grouped"
+          },
+          "hidden": {
+            "$ref": "#/components/schemas/HiddenCounts"
+          },
+          "took_ms": {
+            "type": "integer",
+            "title": "Took Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assets",
+          "relations",
+          "nodes",
+          "edges",
+          "grouped",
+          "hidden",
+          "took_ms"
+        ],
+        "title": "GraphStats"
+      },
+      "GroupKind": {
+        "type": "string",
+        "enum": [
+          "pattern",
+          "ip",
+          "asn",
+          "mx",
+          "ns",
+          "rest"
+        ],
+        "title": "GroupKind"
+      },
+      "GroupMode": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "none",
+          "pattern",
+          "ip",
+          "asn",
+          "dns"
+        ],
+        "title": "GroupMode"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "database"
+        ],
+        "title": "Health"
+      },
+      "HiddenCounts": {
+        "properties": {
+          "low_confidence": {
+            "type": "integer",
+            "title": "Low Confidence",
+            "default": 0
+          },
+          "type_filter": {
+            "type": "integer",
+            "title": "Type Filter",
+            "default": 0
+          },
+          "without_findings": {
+            "type": "integer",
+            "title": "Without Findings",
+            "default": 0
+          },
+          "isolated": {
+            "type": "integer",
+            "title": "Isolated",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "HiddenCounts"
+      },
+      "HistoryGrade": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "grade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Grade"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "category",
+          "grade"
+        ],
+        "title": "HistoryGrade"
+      },
+      "HistoryItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InvestigationStatus"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "allowed_tier": {
+            "type": "integer",
+            "title": "Allowed Tier"
+          },
+          "finding_counts": {
+            "$ref": "#/components/schemas/SeverityCounts"
+          },
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryGrade"
+            },
+            "type": "array",
+            "title": "Grades"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "created_at",
+          "finished_at",
+          "allowed_tier",
+          "finding_counts",
+          "grades"
+        ],
+        "title": "HistoryItem"
+      },
+      "InvestigationCreate": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Domain"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "domain"
+        ],
+        "title": "InvestigationCreate"
+      },
+      "InvestigationDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "registrable_domain": {
+            "type": "string",
+            "title": "Registrable Domain"
+          },
+          "allowed_tier": {
+            "type": "integer",
+            "title": "Allowed Tier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InvestigationStatus"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "collectors": {
+            "items": {
+              "$ref": "#/components/schemas/CollectorState"
+            },
+            "type": "array",
+            "title": "Collectors"
+          },
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryGradeOut"
+            },
+            "type": "array",
+            "title": "Grades"
+          },
+          "finding_counts": {
+            "$ref": "#/components/schemas/SeverityCounts"
+          },
+          "asset_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Asset Counts"
+          },
+          "facts": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Facts"
+          },
+          "changed_limits": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedLimitOut"
+            },
+            "type": "array",
+            "title": "Changed Limits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "domain",
+          "registrable_domain",
+          "allowed_tier",
+          "status",
+          "progress",
+          "created_at",
+          "finished_at",
+          "collectors",
+          "grades",
+          "finding_counts",
+          "asset_counts",
+          "facts",
+          "changed_limits"
+        ],
+        "title": "InvestigationDetail"
+      },
+      "InvestigationList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InvestigationListItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "severity_totals": {
+            "$ref": "#/components/schemas/SeverityCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items",
+          "severity_totals"
+        ],
+        "title": "InvestigationList"
+      },
+      "InvestigationListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "registrable_domain": {
+            "type": "string",
+            "title": "Registrable Domain"
+          },
+          "allowed_tier": {
+            "type": "integer",
+            "title": "Allowed Tier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InvestigationStatus"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "finding_counts": {
+            "$ref": "#/components/schemas/SeverityCounts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "domain",
+          "registrable_domain",
+          "allowed_tier",
+          "status",
+          "progress",
+          "created_at",
+          "finished_at",
+          "finding_counts"
+        ],
+        "title": "InvestigationListItem"
+      },
+      "InvestigationProgress": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/InvestigationStatus"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress"
+          },
+          "collectors": {
+            "items": {
+              "$ref": "#/components/schemas/CollectorState"
+            },
+            "type": "array",
+            "title": "Collectors"
+          },
+          "subdomains": {
+            "$ref": "#/components/schemas/SubdomainProgress"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "progress",
+          "collectors",
+          "subdomains"
+        ],
+        "title": "InvestigationProgress"
+      },
+      "InvestigationStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "running",
+          "done",
+          "failed"
+        ],
+        "title": "InvestigationStatus"
+      },
+      "InvestigationSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "registrable_domain": {
+            "type": "string",
+            "title": "Registrable Domain"
+          },
+          "allowed_tier": {
+            "type": "integer",
+            "title": "Allowed Tier"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InvestigationStatus"
+          },
+          "progress": {
+            "type": "integer",
+            "title": "Progress"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "domain",
+          "registrable_domain",
+          "allowed_tier",
+          "status",
+          "progress",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "InvestigationSummary"
+      },
+      "LimitDiff": {
+        "properties": {
+          "setting": {
+            "type": "string",
+            "title": "Setting"
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base"
+          },
+          "head": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head"
+          }
+        },
+        "type": "object",
+        "required": [
+          "setting",
+          "base",
+          "head"
+        ],
+        "title": "LimitDiff"
+      },
+      "LimitKind": {
+        "type": "string",
+        "enum": [
+          "host",
+          "subdomain",
+          "address"
+        ],
+        "title": "LimitKind"
+      },
+      "NodeKind": {
+        "type": "string",
+        "enum": [
+          "domain",
+          "subdomain",
+          "ip",
+          "cert",
+          "mx",
+          "ns",
+          "asn",
+          "technology",
+          "txt",
+          "external",
+          "group"
+        ],
+        "title": "NodeKind",
+        "description": "Asset types, plus out-of-scope CNAME targets and groups of assets."
+      },
+      "NotComparable": {
+        "type": "string",
+        "enum": [
+          "source_missing",
+          "source_failed",
+          "limit",
+          "not_checked",
+          "data_missing",
+          "method_changed",
+          "method_unknown"
+        ],
+        "title": "NotComparable",
+        "description": "Why something seen in one scan says nothing about the other."
+      },
+      "PortRow": {
+        "properties": {
+          "ip": {
+            "type": "string",
+            "title": "Ip"
+          },
+          "ports": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ports"
+          },
+          "cve_count": {
+            "type": "integer",
+            "title": "Cve Count"
+          },
+          "hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hosts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ip",
+          "ports",
+          "cve_count",
+          "hosts"
+        ],
+        "title": "PortRow"
+      },
+      "RelationList": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RelationOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "limit",
+          "offset",
+          "items"
+        ],
+        "title": "RelationList"
+      },
+      "RelationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "source_asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Source Asset Id"
+          },
+          "target_asset_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Target Asset Id"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RelationType"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source_asset_id",
+          "target_asset_id",
+          "type"
+        ],
+        "title": "RelationOut"
+      },
+      "RelationType": {
+        "type": "string",
+        "enum": [
+          "resolves_to",
+          "has_subdomain",
+          "mx_of",
+          "ns_of",
+          "txt_of",
+          "cname_to",
+          "issued_for",
+          "runs",
+          "announced_by"
+        ],
+        "title": "RelationType"
+      },
+      "ReportChanges": {
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/InvestigationSummary"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/DiffSummary"
+          },
+          "scope_differs": {
+            "type": "boolean",
+            "title": "Scope Differs"
+          },
+          "method_known": {
+            "type": "boolean",
+            "title": "Method Known"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/FindingDiff"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetDiff"
+            },
+            "type": "array",
+            "title": "Assets"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base",
+          "summary",
+          "scope_differs",
+          "method_known",
+          "findings",
+          "assets"
+        ],
+        "title": "ReportChanges"
+      },
+      "ReportFinding": {
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "title": "Rule Id"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "title_tr": {
+            "type": "string",
+            "title": "Title Tr"
+          },
+          "title_en": {
+            "type": "string",
+            "title": "Title En"
+          },
+          "why_it_matters_tr": {
+            "type": "string",
+            "title": "Why It Matters Tr"
+          },
+          "why_it_matters_en": {
+            "type": "string",
+            "title": "Why It Matters En"
+          },
+          "remediation_tr": {
+            "type": "string",
+            "title": "Remediation Tr"
+          },
+          "remediation_en": {
+            "type": "string",
+            "title": "Remediation En"
+          },
+          "references": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "References"
+          },
+          "affected": {
+            "items": {
+              "$ref": "#/components/schemas/AssetRef"
+            },
+            "type": "array",
+            "title": "Affected"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "matched_by_name": {
+            "type": "boolean",
+            "title": "Matched By Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rule_id",
+          "category",
+          "severity",
+          "confidence",
+          "title_tr",
+          "title_en",
+          "why_it_matters_tr",
+          "why_it_matters_en",
+          "remediation_tr",
+          "remediation_en",
+          "references",
+          "affected",
+          "evidence",
+          "matched_by_name"
+        ],
+        "title": "ReportFinding",
+        "description": "One rule with every asset it affects."
+      },
+      "ReportLimit": {
+        "properties": {
+          "setting": {
+            "type": "string",
+            "title": "Setting"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "setting",
+          "value"
+        ],
+        "title": "ReportLimit"
+      },
+      "ReportOut": {
+        "properties": {
+          "investigation": {
+            "$ref": "#/components/schemas/InvestigationSummary"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "finding_counts": {
+            "$ref": "#/components/schemas/SeverityCounts"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ReportScope"
+          },
+          "grades": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryGradeOut"
+            },
+            "type": "array",
+            "title": "Grades"
+          },
+          "executive": {
+            "$ref": "#/components/schemas/ExecutiveSummary"
+          },
+          "changes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportChanges"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/ReportFinding"
+            },
+            "type": "array",
+            "title": "Findings"
+          },
+          "appendix": {
+            "$ref": "#/components/schemas/Appendix"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceRow"
+            },
+            "type": "array",
+            "title": "Sources"
+          }
+        },
+        "type": "object",
+        "required": [
+          "investigation",
+          "version",
+          "generated_at",
+          "finding_counts",
+          "scope",
+          "grades",
+          "executive",
+          "changes",
+          "findings",
+          "appendix",
+          "sources"
+        ],
+        "title": "ReportOut"
+      },
+      "ReportScope": {
+        "properties": {
+          "allowed_tier": {
+            "type": "integer",
+            "title": "Allowed Tier"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/ReportLimit"
+            },
+            "type": "array",
+            "title": "Limits"
+          }
+        },
+        "type": "object",
+        "required": [
+          "allowed_tier",
+          "limits"
+        ],
+        "title": "ReportScope"
+      },
+      "RulesetCheck": {
+        "properties": {
+          "base_matches_stored": {
+            "type": "boolean",
+            "title": "Base Matches Stored"
+          },
+          "head_matches_stored": {
+            "type": "boolean",
+            "title": "Head Matches Stored"
+          }
+        },
+        "type": "object",
+        "required": [
+          "base_matches_stored",
+          "head_matches_stored"
+        ],
+        "title": "RulesetCheck",
+        "description": "Whether today's rules give a scan the findings it stored."
+      },
+      "RunStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "running",
+          "done",
+          "error",
+          "skipped"
+        ],
+        "title": "RunStatus"
+      },
+      "ScopeDiff": {
+        "properties": {
+          "differs": {
+            "type": "boolean",
+            "title": "Differs"
+          },
+          "limits": {
+            "items": {
+              "$ref": "#/components/schemas/LimitDiff"
+            },
+            "type": "array",
+            "title": "Limits"
+          },
+          "coverage": {
+            "items": {
+              "$ref": "#/components/schemas/CoverageDiff"
+            },
+            "type": "array",
+            "title": "Coverage"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceDiff"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "method_known": {
+            "type": "boolean",
+            "title": "Method Known"
+          },
+          "method_changed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Method Changed"
+          }
+        },
+        "type": "object",
+        "required": [
+          "differs",
+          "limits",
+          "coverage",
+          "sources",
+          "method_known",
+          "method_changed"
+        ],
+        "title": "ScopeDiff"
+      },
+      "Severity": {
+        "type": "string",
+        "enum": [
+          "info",
+          "low",
+          "medium",
+          "high",
+          "critical"
+        ],
+        "title": "Severity"
+      },
+      "SeverityCounts": {
+        "properties": {
+          "info": {
+            "type": "integer",
+            "title": "Info",
+            "default": 0
+          },
+          "low": {
+            "type": "integer",
+            "title": "Low",
+            "default": 0
+          },
+          "medium": {
+            "type": "integer",
+            "title": "Medium",
+            "default": 0
+          },
+          "high": {
+            "type": "integer",
+            "title": "High",
+            "default": 0
+          },
+          "critical": {
+            "type": "integer",
+            "title": "Critical",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "SeverityCounts"
+      },
+      "SourceDiff": {
+        "properties": {
+          "collector": {
+            "type": "string",
+            "title": "Collector"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "base": {
+            "$ref": "#/components/schemas/SourceState"
+          },
+          "head": {
+            "$ref": "#/components/schemas/SourceState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "collector",
+          "tier",
+          "category",
+          "base",
+          "head"
+        ],
+        "title": "SourceDiff"
+      },
+      "SourceRow": {
+        "properties": {
+          "collector": {
+            "type": "string",
+            "title": "Collector"
+          },
+          "tier": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tier"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SourceState"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "collector",
+          "tier",
+          "category",
+          "state"
+        ],
+        "title": "SourceRow"
+      },
+      "SourceState": {
+        "type": "string",
+        "enum": [
+          "done",
+          "partial",
+          "failed",
+          "skipped",
+          "absent"
+        ],
+        "title": "SourceState"
+      },
+      "SubdomainProgress": {
+        "properties": {
+          "found": {
+            "type": "integer",
+            "title": "Found",
+            "default": 0
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          },
+          "checked": {
+            "type": "integer",
+            "title": "Checked",
+            "default": 0
+          },
+          "resolved": {
+            "type": "integer",
+            "title": "Resolved",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "SubdomainProgress"
+      },
+      "SubdomainRow": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "confidence": {
+            "$ref": "#/components/schemas/Confidence"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "addresses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Addresses"
+          },
+          "http_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Http Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "confidence",
+          "status",
+          "addresses",
+          "http_status"
+        ],
+        "title": "SubdomainRow"
+      },
+      "TechnologyRow": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "hosts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hosts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "category",
+          "hosts"
+        ],
+        "title": "TechnologyRow"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ValidationErrorDetail": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/DomainError"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ValidationErrorDetail"
+      }
+    }
+  }
+}

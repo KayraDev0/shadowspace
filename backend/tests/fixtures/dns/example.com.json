@@ -1,0 +1,64 @@
+{
+  "example.com": {
+    "A": [
+      "192.0.2.10"
+    ],
+    "AAAA": [
+      "2001:db8::10"
+    ],
+    "MX": [
+      "10 mx1.example.com.",
+      "20 mx2.example.com."
+    ],
+    "NS": [
+      "ns1.example.com.",
+      "ns2.example.com."
+    ],
+    "SOA": [
+      "ns1.example.com. hostmaster.example.com. 1 7200 3600 1209600 3600"
+    ],
+    "TXT": [
+      "v=spf1 mx include:_spf.example.com -all",
+      "site-verification=example"
+    ],
+    "CAA": [
+      "0 issue \"ca.example.net\""
+    ],
+    "DS": [
+      "12345 13 2 abababababababababababababababababababababababababababababababab"
+    ],
+    "DNSKEY": [
+      "257 3 13 AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=="
+    ]
+  },
+  "_spf.example.com": {
+    "TXT": [
+      "v=spf1 ip4:192.0.2.0/24 ~all"
+    ]
+  },
+  "_dmarc.example.com": {
+    "TXT": [
+      "v=DMARC1; p=reject; rua=mailto:dmarc@example.com"
+    ]
+  },
+  "google._domainkey.example.com": {
+    "TXT": [
+      "v=DKIM1; k=rsa; p=MIIBexamplekey"
+    ]
+  },
+  "selector1._domainkey.example.com": {
+    "TXT": [
+      "v=DKIM1; k=rsa; p=MIIBexamplekey2"
+    ]
+  },
+  "_mta-sts.example.com": {
+    "TXT": [
+      "v=STSv1; id=20260101"
+    ]
+  },
+  "_smtp._tls.example.com": {
+    "TXT": [
+      "v=TLSRPTv1; rua=mailto:tls@example.com"
+    ]
+  }
+}

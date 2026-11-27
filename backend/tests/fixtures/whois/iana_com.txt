@@ -1,0 +1,5 @@
+% IANA WHOIS server
+
+refer:        whois.registry.test
+
+domain:       COM

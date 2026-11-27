@@ -1,0 +1,6 @@
+http://www.example.com:80/
+https://blog.example.com/post?id=1&token=SECRETTOKEN
+http://user@legacy.example.com/private/path
+https://www.example.org/
+example.com/robots.txt
+http://[broken

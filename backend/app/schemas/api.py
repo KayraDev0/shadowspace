@@ -1,0 +1,190 @@
+import uuid
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.analyzers.grading import Grade, GradeReason, LimitKind
+from app.collectors.base import RunStatus
+from app.core.validation import DomainError
+from app.models.enums import AssetType, Confidence, InvestigationStatus, RelationType, Severity
+
+
+class InvestigationCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    domain: str = Field(max_length=1000)
+
+
+class ValidationErrorDetail(BaseModel):
+    code: DomainError
+    message: str
+
+
+class DomainRejected(BaseModel):
+    detail: ValidationErrorDetail
+
+
+class SeverityCounts(BaseModel):
+    info: int = 0
+    low: int = 0
+    medium: int = 0
+    high: int = 0
+    critical: int = 0
+
+
+class InvestigationSummary(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    domain: str
+    registrable_domain: str
+    allowed_tier: int
+    status: InvestigationStatus
+    progress: int
+    created_at: datetime
+    finished_at: datetime | None
+
+
+class InvestigationListItem(InvestigationSummary):
+    finding_counts: SeverityCounts
+
+
+class Page(BaseModel):
+    total: int
+    limit: int
+    offset: int
+
+
+class InvestigationList(Page):
+    items: list[InvestigationListItem]
+    # Across all investigations, for the dashboard.
+    severity_totals: SeverityCounts
+
+
+class CollectorState(BaseModel):
+    name: str
+    tier: int
+    status: RunStatus
+    duration_ms: int | None
+    errors: list[str]
+    warnings: list[str] = Field(default_factory=list)
+    # Live counters, e.g. `found` for a subdomain source.
+    stats: dict[str, int] = Field(default_factory=dict)
+
+
+class SubdomainProgress(BaseModel):
+    # Unique names found so far.
+    found: int = 0
+    # DNS verification: names to check, checked so far and resolved so far.
+    total: int = 0
+    checked: int = 0
+    resolved: int = 0
+
+
+class InvestigationProgress(BaseModel):
+    status: InvestigationStatus
+    progress: int
+    collectors: list[CollectorState]
+    subdomains: SubdomainProgress
+
+
+class CoverageOut(BaseModel):
+    """What a configured limit let through: `selected` of `total`."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    limit: LimitKind
+    selected: int
+    total: int
+    at_least: bool
+
+
+class CategoryGradeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    category: str
+    grade: Grade | None
+    reason: GradeReason
+    worst_severity: Severity | None
+    rule_ids: list[str]
+    incomplete: bool
+    coverage: list[CoverageOut]
+    # Hosts judged on HTTP alone because HTTPS could not be seen.
+    https_unseen: int
+
+
+class ChangedLimitOut(BaseModel):
+    """A limit this scan ran with that a new scan would not use."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    setting: str
+    used: int
+    current: int
+
+
+class InvestigationDetail(InvestigationSummary):
+    collectors: list[CollectorState]
+    # Empty until the investigation is done.
+    grades: list[CategoryGradeOut]
+    finding_counts: SeverityCounts
+    asset_counts: dict[str, int]
+    # Normalised collector output keyed by namespace: domain, dns, email.
+    facts: dict[str, dict[str, Any]]
+    changed_limits: list[ChangedLimitOut]
+
+
+class AssetOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    type: AssetType
+    value: str
+    attributes: dict[str, Any]
+
+
+class AssetList(Page):
+    items: list[AssetOut]
+
+
+class RelationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    source_asset_id: uuid.UUID
+    target_asset_id: uuid.UUID
+    type: RelationType
+
+
+class RelationList(Page):
+    items: list[RelationOut]
+
+
+class FindingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    asset_id: uuid.UUID | None
+    rule_id: str
+    category: str
+    severity: Severity
+    confidence: Confidence
+    title_tr: str
+    title_en: str
+    evidence: dict[str, Any]
+    explanation_tr: str
+    explanation_en: str
+    remediation_tr: str
+    remediation_en: str
+    references: list[str] = Field(default_factory=list)
+
+
+class FindingList(Page):
+    items: list[FindingOut]
+
+
+class Health(BaseModel):
+    status: str
+    version: str
+    database: str

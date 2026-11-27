@@ -1,0 +1,4 @@
+[
+  {"id": "101", "dns_names": ["example.com", "www.example.com", "*.staging.example.com"]},
+  {"id": "102", "dns_names": ["mail.example.com", "www.example.org"]}
+]

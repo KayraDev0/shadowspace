@@ -1,0 +1,103 @@
+# Quick start: cp .env.example .env && docker compose up -d --build  ->  http://127.0.0.1:8080
+#
+# Only the web interface is published, and only on 127.0.0.1. PostgreSQL, Redis and the API
+# have no "ports:" on purpose: they are reachable only on the internal Compose network, so
+# they neither clash with locally installed services nor are reachable from the network.
+
+x-backend: &backend
+  build: ./backend
+  # Tuning values and optional API keys come from .env; the connection settings below
+  # override the local-development values in that file.
+  env_file:
+    - path: .env
+      required: false
+  environment: &backend-env
+    DATABASE_URL: postgresql+asyncpg://shadowspace:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/shadowspace
+    REDIS_URL: redis://redis:6379/0
+    REDIS_ALLOWED_HOSTS: redis
+    # nginx forwards the browser's Host header (without the port) and the API checks it.
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+  restart: unless-stopped
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: shadowspace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: shadowspace
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U shadowspace -d shadowspace"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Applies database migrations once, then exits; the API and the worker wait for it.
+  migrate:
+    <<: *backend
+    command: [".venv/bin/alembic", "upgrade", "head"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    healthcheck:
+      test:
+        - CMD
+        - .venv/bin/python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # Run exactly one worker (do not scale this service): on startup it restarts every
+  # unfinished investigation.
+  worker:
+    <<: *backend
+    command: [".venv/bin/arq", "app.worker.WorkerSettings"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${SHADOWSPACE_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redisdata:

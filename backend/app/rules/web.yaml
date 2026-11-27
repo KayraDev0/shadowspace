@@ -1,0 +1,146 @@
+- id: WEB-001
+  category: web
+  title_tr: "HTTPS var ama HTTP istekleri ona yönlendirilmiyor"
+  title_en: "HTTPS is offered but HTTP requests are not redirected to it"
+  severity: medium
+  confidence: high
+  affects: { field: web.no_https_redirect.names }
+  condition: { field: web.no_https_redirect.count, op: gt, value: 0 }
+  evidence: [web.no_https_redirect.names]
+  why_it_matters_tr: "Adresi http:// ile açan ziyaretçilerin trafiği şifrelenmeden gider; aradaki biri okuyabilir veya değiştirebilir."
+  why_it_matters_en: "Visitors who open the http:// address are served without encryption, so others on the path can read or change the traffic."
+  remediation_tr: "Tüm HTTP isteklerini kalıcı yönlendirmeyle (301/308) HTTPS'e gönderin."
+  remediation_en: "Send every HTTP request to HTTPS with a permanent redirect (301 or 308)."
+
+- id: WEB-002
+  category: web
+  title_tr: "HSTS başlığı yok"
+  title_en: "HSTS header is missing"
+  severity: low
+  confidence: high
+  affects: { field: web.missing_hsts.names }
+  condition: { field: web.missing_hsts.count, op: gt, value: 0 }
+  evidence: [web.missing_hsts.names]
+  why_it_matters_tr: "Tarayıcıya siteye yalnızca HTTPS ile bağlanması söylenmiyor; ilk bağlantı şifresiz bağlantıya düşürülebilir."
+  why_it_matters_en: "Browsers are not told to use HTTPS only, so an early connection can be pushed back to plain HTTP."
+  remediation_tr: "HTTPS yanıtlarına Strict-Transport-Security başlığı ekleyin; kısa bir max-age ile başlayıp artırın."
+  remediation_en: "Add Strict-Transport-Security to HTTPS responses; start with a short max-age and raise it."
+  references: ["https://www.rfc-editor.org/rfc/rfc6797"]
+
+- id: WEB-003
+  category: web
+  title_tr: "Content-Security-Policy tanımlı değil"
+  title_en: "No Content-Security-Policy"
+  severity: low
+  confidence: high
+  affects: { field: web.missing_csp.names }
+  condition: { field: web.missing_csp.count, op: gt, value: 0 }
+  evidence: [web.missing_csp.names]
+  why_it_matters_tr: "CSP, sayfaya sızan kötü amaçlı bir betiğin etkisini sınırlayan ek bir korumadır. Yalnızca ana sayfa kontrol edildi."
+  why_it_matters_en: "A policy limits what an injected script can do. Only the front page was checked."
+  remediation_tr: "Önce Content-Security-Policy-Report-Only ile deneyin, sorun yoksa politikayı zorunlu hale getirin."
+  remediation_en: "Try the policy with Content-Security-Policy-Report-Only first, then enforce it."
+  references: ["https://www.w3.org/TR/CSP3/"]
+
+- id: WEB-004
+  category: web
+  title_tr: "Sayfa başka sitelerin içine gömülebiliyor"
+  title_en: "Pages can be framed by other sites"
+  severity: low
+  confidence: high
+  affects: { field: web.missing_frame_protection.names }
+  condition: { field: web.missing_frame_protection.count, op: gt, value: 0 }
+  evidence: [web.missing_frame_protection.names]
+  why_it_matters_tr: "X-Frame-Options veya frame-ancestors olmadığı için sayfa gizlice başka bir sitede gösterilip kullanıcılar istemeden tıklamaya yönlendirilebilir."
+  why_it_matters_en: "Without X-Frame-Options or frame-ancestors, another site can show the page in a hidden frame and trick people into clicking."
+  remediation_tr: "CSP'ye frame-ancestors 'self' ekleyin veya X-Frame-Options: DENY / SAMEORIGIN gönderin."
+  remediation_en: "Add frame-ancestors 'self' to the policy, or send X-Frame-Options: DENY or SAMEORIGIN."
+
+- id: WEB-005
+  category: web
+  title_tr: "X-Content-Type-Options başlığı yok"
+  title_en: "X-Content-Type-Options header is missing"
+  severity: info
+  confidence: high
+  affects: { field: web.missing_nosniff.names }
+  condition: { field: web.missing_nosniff.count, op: gt, value: 0 }
+  evidence: [web.missing_nosniff.names]
+  why_it_matters_tr: "Tarayıcı dosya türünü tahmin etmeye çalışabilir; bu bazı durumlarda içeriğin betik gibi çalışmasına yol açar."
+  why_it_matters_en: "Browsers may guess the type of a file, which in some cases lets content run as a script."
+  remediation_tr: "Yanıtlara X-Content-Type-Options: nosniff ekleyin."
+  remediation_en: "Add X-Content-Type-Options: nosniff to responses."
+
+- id: WEB-006
+  category: web
+  title_tr: "Çerezlerde Secure veya HttpOnly bayrağı eksik"
+  title_en: "Cookies lack the Secure or HttpOnly flag"
+  severity: low
+  confidence: medium
+  affects: { field: web.insecure_cookies.names }
+  condition: { field: web.insecure_cookies.count, op: gt, value: 0 }
+  evidence: [web.insecure_cookies.names]
+  why_it_matters_tr: "Bu çerezler şifresiz bağlantıda gönderilebilir veya sayfadaki betiklerce okunabilir. Bazı çerezlerin betikten okunması bilinçli bir tercih olabilir."
+  why_it_matters_en: "These cookies may travel unencrypted or be read by scripts. Some are meant to be readable by scripts."
+  remediation_tr: "Özellikle oturum çerezlerine Secure, HttpOnly ve uygun bir SameSite değeri ekleyin."
+  remediation_en: "Add Secure, HttpOnly and a suitable SameSite value, above all to session cookies."
+
+- id: WEB-007
+  category: web
+  title_tr: "Sunucu başlıkları sürüm bilgisi veriyor"
+  title_en: "Server headers reveal version numbers"
+  severity: info
+  confidence: high
+  affects: { field: web.version_leak.names }
+  condition: { field: web.version_leak.count, op: gt, value: 0 }
+  evidence: [web.version_leak.names]
+  why_it_matters_tr: "Sürüm bilgisi, bilinen açıkları olan yazılımları hedeflemeyi kolaylaştırır. Sürümün güncel olup olmadığı kontrol edilmedi."
+  why_it_matters_en: "Version numbers make it easier to pick targets with known flaws. Whether the version is outdated was not checked."
+  remediation_tr: "Server ve X-Powered-By başlıklarından sürüm bilgisini kaldırın."
+  remediation_en: "Remove version numbers from the Server and X-Powered-By headers."
+
+- id: WEB-008
+  category: web
+  title_tr: "security.txt dosyası yok"
+  title_en: "No security.txt file"
+  severity: info
+  confidence: high
+  affects: { field: web.missing_security_txt.names }
+  condition: { field: web.missing_security_txt.count, op: gt, value: 0 }
+  evidence: [web.missing_security_txt.names]
+  why_it_matters_tr: "Açık bulan biri size nasıl ulaşacağını bilemeyebilir. Bu bir güvenlik açığı değil, iyi uygulama önerisidir."
+  why_it_matters_en: "Someone who finds a flaw may not know how to reach you. This is a good practice, not a vulnerability."
+  remediation_tr: "/.well-known/security.txt altında en az Contact ve Expires alanlarını yayınlayın."
+  remediation_en: "Publish /.well-known/security.txt with at least the Contact and Expires fields."
+  references: ["https://www.rfc-editor.org/rfc/rfc9116"]
+
+- id: WEB-009
+  category: web
+  title_tr: "HTTPS hiç sunulmuyor (443 bağlantısı reddediliyor)"
+  title_en: "HTTPS is not offered at all (port 443 refuses the connection)"
+  severity: high
+  confidence: high
+  affects: { field: web.https_refused.names }
+  condition: { field: web.https_refused.count, op: gt, value: 0 }
+  evidence: [web.https_refused.names]
+  why_it_matters_tr: "Site yalnızca HTTP ile yanıt veriyor; parolalar, çerezler ve içerik şifrelenmeden gider, aradaki biri bunları okuyabilir veya değiştirebilir."
+  why_it_matters_en: "The host only answers over HTTP, so passwords, cookies and content travel unencrypted and anyone on the path can read or change them."
+  remediation_tr: "443 portunda geçerli bir sertifikayla HTTPS sunun, tüm HTTP isteklerini kalıcı yönlendirmeyle (301/308) HTTPS'e gönderin ve ardından HSTS başlığını ekleyin."
+  remediation_en: "Serve HTTPS on port 443 with a valid certificate, send every HTTP request to it with a permanent redirect (301 or 308), then add the HSTS header."
+  references:
+    - https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html
+
+- id: WEB-010
+  category: web
+  title_tr: "HTTPS hiç sunulmuyor (443 yanıt vermiyor)"
+  title_en: "HTTPS is not offered at all (port 443 does not answer)"
+  severity: high
+  confidence: medium
+  affects: { field: web.https_silent.names }
+  condition: { field: web.https_silent.count, op: gt, value: 0 }
+  evidence: [web.https_silent.names]
+  why_it_matters_tr: "Host HTTP ile yanıt veriyor, 443 portuna ise bağlantı kurulamıyor; ziyaretçilerin trafiği şifrelenmeden gider. Yanıtsızlık geçici bir ağ sorunu veya bir güvenlik duvarı kuralı da olabilir; bu yüzden güven orta düzeydedir."
+  why_it_matters_en: "The host answers over HTTP while no connection to port 443 can be made, so visitors are served unencrypted. Silence can also be a passing network problem or a firewall rule, which is why the confidence is medium."
+  remediation_tr: "443 portunda geçerli bir sertifikayla HTTPS sunun, tüm HTTP isteklerini kalıcı yönlendirmeyle (301/308) HTTPS'e gönderin ve ardından HSTS başlığını ekleyin."
+  remediation_en: "Serve HTTPS on port 443 with a valid certificate, send every HTTP request to it with a permanent redirect (301 or 308), then add the HSTS header."
+  references:
+    - https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html

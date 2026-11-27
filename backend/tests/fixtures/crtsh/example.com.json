@@ -1,0 +1,6 @@
+[
+  {"id": 1, "common_name": "example.com", "name_value": "example.com\n*.example.com"},
+  {"id": 2, "common_name": "www.example.com", "name_value": "www.example.com\nAPI.example.com"},
+  {"id": 3, "common_name": "dev.example.com", "name_value": "dev.example.com\nadmin@example.com"},
+  {"id": 4, "common_name": "cdn.example.org", "name_value": "cdn.example.org\n*.old.example.com"}
+]

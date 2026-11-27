@@ -1,0 +1,5 @@
+% IANA WHOIS server
+
+domain:       TR
+whois:        whois.trabis.test
+status:       ACTIVE

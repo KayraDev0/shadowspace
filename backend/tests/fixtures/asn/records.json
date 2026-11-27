@@ -1,0 +1,17 @@
+{
+  "14.215.184.93.origin.asn.cymru.com": {
+    "TXT": ["13335 | 93.184.215.0/24 | US | arin | 2010-07-14"]
+  },
+  "15.215.184.93.origin.asn.cymru.com": {
+    "TXT": [
+      "64500 | 93.184.0.0/16 | US | arin | 2008-01-01",
+      "64501 64502 | 93.184.215.0/24 | NL | ripencc | 2012-01-01"
+    ]
+  },
+  "AS13335.asn.cymru.com": {
+    "TXT": ["13335 | US | arin | 2010-07-14 | CLOUDFLARENET - Cloudflare, Inc., US"]
+  },
+  "AS64501.asn.cymru.com": {
+    "TXT": ["64501 | NL | ripencc | 2012-01-01 | EXAMPLE-NET - Example Hosting, NL"]
+  }
+}

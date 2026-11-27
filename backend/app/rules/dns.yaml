@@ -1,0 +1,28 @@
+- id: DNS-001
+  category: dns
+  title_tr: "DNSSEC etkin değil"
+  title_en: "DNSSEC is not enabled"
+  severity: low
+  confidence: high
+  affects: subject
+  condition: { field: dns.dnssec.enabled, op: eq, value: false }
+  evidence: [dns.dnssec.ds_present, dns.dnssec.dnskey_present]
+  why_it_matters_tr: "DNS yanıtları imzalanmadığı için bazı saldırılarda sahte yanıtlar fark edilemeyebilir. Bu ek bir savunma katmanıdır."
+  why_it_matters_en: "DNS answers are not signed, so forged answers may go unnoticed in some attacks. This is an extra layer of defence."
+  remediation_tr: "DNS sağlayıcınızda DNSSEC'i açın ve DS kaydını alan adı kayıt firmanız üzerinden yayınlayın."
+  remediation_en: "Enable DNSSEC at your DNS provider and publish the DS record through your registrar."
+  references: ["https://www.rfc-editor.org/rfc/rfc4033"]
+
+- id: DNS-002
+  category: dns
+  title_tr: "CAA kaydı yok"
+  title_en: "No CAA record"
+  severity: low
+  confidence: high
+  affects: subject
+  condition: { field: dns.caa.present, op: eq, value: false }
+  why_it_matters_tr: "Hangi sertifika otoritelerinin alan adınız için sertifika verebileceği sınırlandırılmamış."
+  why_it_matters_en: "Nothing limits which certificate authorities may issue certificates for your domain."
+  remediation_tr: "Kullandığınız otoriteyi belirten bir CAA kaydı ekleyin, örneğin 0 issue \"letsencrypt.org\"."
+  remediation_en: "Add a CAA record naming the authority you use, for example 0 issue \"letsencrypt.org\"."
+  references: ["https://www.rfc-editor.org/rfc/rfc8659"]

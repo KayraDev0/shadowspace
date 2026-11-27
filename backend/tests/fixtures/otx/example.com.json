@@ -1,0 +1,5 @@
+{"count": 3, "passive_dns": [
+  {"hostname": "vpn.example.com", "address": "192.0.2.20", "record_type": "A"},
+  {"hostname": "WWW.Example.com", "address": "192.0.2.10", "record_type": "A"},
+  {"hostname": "example.net", "address": "192.0.2.30", "record_type": "A"}
+]}

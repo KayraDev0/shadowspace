@@ -1,0 +1,97 @@
+# Written for ShadowSpace from each project's own default paths and generator tags.
+# See server.yaml for the format.
+
+- name: WordPress
+  cpe: ['wordpress:wordpress']
+  category: cms
+  generator: '^WordPress(?: (?P<version>[\d.]+))?'
+  scripts: ['/wp-(?:content|includes)/']
+  stylesheets: ['/wp-(?:content|includes)/']
+  cookies: ['^wordpress_', '^wp-settings-']
+
+- name: Drupal
+  cpe: ['drupal:drupal']
+  category: cms
+  generator: '^Drupal(?: (?P<version>\d+(?:\.\d+)*))?'
+  headers: { x-generator: '^Drupal(?: (?P<version>\d+(?:\.\d+)*))?', x-drupal-cache: '' }
+  scripts: ['/sites/(?:all|default)/(?:modules|themes|files)/', '/core/misc/drupal\.js']
+
+- name: Joomla
+  cpe: ['joomla:joomla', 'joomla:joomla%21']
+  category: cms
+  generator: '^Joomla!?(?: (?P<version>[\d.]+))?'
+  scripts: ['/media/(?:jui|system)/js/']
+
+- name: Ghost
+  category: cms
+  generator: '^Ghost(?: (?P<version>[\d.]+))?'
+
+- name: Hugo
+  category: static_site_generator
+  generator: '^Hugo(?: (?P<version>[\d.]+))?'
+
+- name: Jekyll
+  category: static_site_generator
+  generator: '^Jekyll(?: v(?P<version>[\d.]+))?'
+
+- name: Shopify
+  category: ecommerce
+  headers: { x-shopid: '', x-shopify-stage: '' }
+  scripts: ['//cdn\.shopify\.com/']
+  cookies: ['^_shopify_']
+
+- name: Magento
+  category: ecommerce
+  scripts: ['/static/version\d+/frontend/']
+  cookies: ['^mage-cache-']
+
+- name: jQuery
+  cpe: ['jquery:jquery']
+  category: js_library
+  scripts:
+    - '/jquery[.-](?P<version>\d+\.\d+(?:\.\d+)?)(?:\.slim)?(?:\.min)?\.js'
+    - '/jquery/(?P<version>\d+\.\d+\.\d+)/jquery(?:\.slim)?(?:\.min)?\.js'
+    - '/jquery(?:\.slim)?(?:\.min)?\.js'
+
+- name: Bootstrap
+  cpe: ['getbootstrap:bootstrap', 'twitter:bootstrap']
+  category: ui
+  scripts:
+    - '/bootstrap[@/-](?P<version>\d+\.\d+\.\d+)/(?:dist/)?(?:js/)?bootstrap(?:\.bundle)?(?:\.min)?\.js'
+    - '/bootstrap(?:\.bundle)?(?:\.min)?\.js'
+  stylesheets:
+    - '/bootstrap[@/-](?P<version>\d+\.\d+\.\d+)/(?:dist/)?(?:css/)?bootstrap(?:\.min)?\.css'
+    - '/bootstrap(?:\.min)?\.css'
+
+- name: Font Awesome
+  category: ui
+  stylesheets:
+    - '/font-awesome[@/](?P<version>\d+\.\d+\.\d+)/'
+    - '/font-?awesome(?:\.min)?\.css'
+
+- name: React
+  category: js_library
+  scripts:
+    - '/react(?:-dom)?@(?P<version>\d+\.\d+\.\d+)/'
+    - '/react(?:-dom)?\.(?:production|development)(?:\.min)?\.js'
+
+- name: Vue.js
+  category: js_library
+  scripts: ['/vue@(?P<version>\d+\.\d+\.\d+)', '/vue(?:\.runtime)?(?:\.global)?(?:\.min|\.prod)?\.js']
+
+- name: AngularJS
+  category: js_library
+  scripts: ['/angularjs/(?P<version>\d+\.\d+\.\d+)/', '/angular(?:\.min)?\.js']
+
+- name: Google Analytics
+  category: analytics
+  scripts: ['//www\.google-analytics\.com/', '//www\.googletagmanager\.com/gtag/js']
+  cookies: ['^_ga(?:_|$)']
+
+- name: Google Tag Manager
+  category: analytics
+  scripts: ['//www\.googletagmanager\.com/gtm\.js']
+
+- name: Google reCAPTCHA
+  category: security
+  scripts: ['//www\.(?:google|recaptcha)\.(?:com|net)/recaptcha/']
