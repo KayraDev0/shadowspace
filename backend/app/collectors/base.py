@@ -3,7 +3,7 @@ import hashlib
 import time
 from abc import ABC, abstractmethod
 from collections.abc import Awaitable, Callable
-from contextlib import nullcontext
+from contextlib import AbstractContextManager, nullcontext, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -20,7 +20,13 @@ from app.core.http import HttpClient, InspectionClient
 from app.core.messages import message
 from app.core.netguard import Resolve
 from app.core.ports import PortCache
-from app.core.tiers import TierNotAllowedError, ensure_collector_allowed, passive_scope
+from app.core.tier2 import NameserverLocator, Tier2Limits, Tier2Session
+from app.core.tiers import (
+    TierNotAllowedError,
+    active_scope,
+    ensure_collector_allowed,
+    passive_scope,
+)
 from app.core.validation import DomainTarget
 from app.core.whois import WhoisClient
 from app.models.enums import AssetType, RelationType
@@ -146,7 +152,16 @@ class InvestigationContext:
     dns: DnsClient
     whois: WhoisClient
     allowed_tier: int = 1
-    ownership_verified: bool = False
+    # Set by the runner only after the TXT record passed its re-check for this scan.
+    tier2: Tier2Session | None = None
+    # Why Tier 2 was requested but not allowed to run (message code).
+    tier2_denied: str | None = None
+    # Finds authoritative nameservers (ownership re-check, AXFR); None: none may be asked.
+    nameservers: NameserverLocator | None = None
+    tier2_limits: Tier2Limits = field(default_factory=Tier2Limits)
+    tier2_wordlist: str | None = None
+    # Set when the user asked to stop the scan.
+    stop: asyncio.Event = field(default_factory=asyncio.Event)
     now: datetime = field(default_factory=lambda: datetime.now(UTC))
     cache: SubdomainCache = field(default_factory=NullCache)
     discoveries: Discoveries = field(default_factory=Discoveries)
@@ -194,6 +209,8 @@ class BaseCollector(ABC):
     # Raise when what `raw` holds or how it is derived changes: two scans are only judged
     # alike by the diff when their collectors had the same version. Kept with each scan.
     facts_version: ClassVar[int] = 1
+    # Notices `ctx.stop` itself and returns what it has; others are cancelled on a stop.
+    handles_stop: ClassVar[bool] = False
 
     @property
     def grade_category(self) -> str:
@@ -219,25 +236,71 @@ class CollectorRun:
     duration_ms: int
 
 
+class _StoppedError(Exception):
+    pass
+
+
+async def _until_stopped(collector: BaseCollector, ctx: InvestigationContext) -> CollectorResult:
+    if collector.handles_stop:
+        return await collector.collect(ctx)
+    work = asyncio.ensure_future(collector.collect(ctx))
+    stopped = asyncio.ensure_future(ctx.stop.wait())
+    try:
+        await asyncio.wait({work, stopped}, return_when=asyncio.FIRST_COMPLETED)
+    except BaseException:  # timeout or shutdown: take the collector down with us
+        stopped.cancel()
+        await _cancel(work)
+        raise
+    stopped.cancel()
+    if work.done():
+        return work.result()
+    await _cancel(work)
+    raise _StoppedError
+
+
+async def _cancel(task: "asyncio.Future[CollectorResult]") -> None:
+    task.cancel()
+    with suppress(asyncio.CancelledError, Exception):
+        await task
+
+
+def _scope(collector: BaseCollector, ctx: InvestigationContext) -> AbstractContextManager[None]:
+    if collector.tier == 0:
+        return passive_scope(ctx.target.registrable_domain)
+    if collector.tier >= 2 and ctx.tier2 is not None:
+        return active_scope(ctx.tier2.grant)
+    return nullcontext()
+
+
 async def run_collector(collector: BaseCollector, ctx: InvestigationContext) -> CollectorRun:
-    """Run one collector with tier check, timeout and error isolation."""
+    """Run one collector with tier check, timeout, stop request and error isolation."""
+    if ctx.stop.is_set():
+        stopped = CollectorResult(skipped=True, warnings=[message("stopped_by_user")])
+        return CollectorRun(collector.name, RunStatus.SKIPPED, stopped, 0)
+    if collector.tier >= 2 and ctx.tier2 is None and ctx.tier2_denied:
+        denied = CollectorResult(skipped=True, warnings=[message(ctx.tier2_denied)])
+        return CollectorRun(collector.name, RunStatus.SKIPPED, denied, 0)
     try:
         ensure_collector_allowed(
             collector.tier,
             allowed_tier=ctx.allowed_tier,
-            ownership_verified=ctx.ownership_verified,
+            grant=ctx.tier2.grant if ctx.tier2 is not None else None,
+            target=ctx.target.fqdn,
+            now=datetime.now(UTC),
         )
     except TierNotAllowedError as exc:
         denied = CollectorResult(errors=[message("tier_not_allowed", reason=exc)])
         return CollectorRun(collector.name, RunStatus.SKIPPED, denied, 0)
 
-    scope = passive_scope(ctx.target.registrable_domain) if collector.tier == 0 else nullcontext()
     started = time.perf_counter()
     status = RunStatus.DONE
     try:
-        with scope:
+        with _scope(collector, ctx):
             async with asyncio.timeout(collector.timeout_s):
-                result = await collector.collect(ctx)
+                result = await _until_stopped(collector, ctx)
+    except _StoppedError:
+        status = RunStatus.SKIPPED
+        result = CollectorResult(skipped=True, warnings=[message("stopped_by_user")])
     except TimeoutError:
         status = RunStatus.ERROR
         result = CollectorResult(errors=[message("timeout", seconds=f"{collector.timeout_s:g}")])
