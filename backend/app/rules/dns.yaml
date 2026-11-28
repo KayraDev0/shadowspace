@@ -26,3 +26,20 @@
   remediation_tr: "Kullandığınız otoriteyi belirten bir CAA kaydı ekleyin, örneğin 0 issue \"letsencrypt.org\"."
   remediation_en: "Add a CAA record naming the authority you use, for example 0 issue \"letsencrypt.org\"."
   references: ["https://www.rfc-editor.org/rfc/rfc8659"]
+
+- id: DNS-003
+  category: dns
+  title_tr: "Ad sunucusu zone transferine (AXFR) izin veriyor"
+  title_en: "A nameserver allows zone transfers (AXFR)"
+  severity: high
+  confidence: high
+  affects: subject
+  condition: { field: axfr.open, op: eq, value: true }
+  evidence: [axfr.open_servers, axfr.zone, axfr.record_count]
+  why_it_matters_tr: "Herkes tek bir istekle zone'daki tüm kayıtların listesini alabilir. Bu liste iç sistemlerin adlarını ve adreslerini açığa çıkarır."
+  why_it_matters_en: "Anyone can fetch the list of every record in the zone with a single request. The list reveals the names and addresses of internal systems."
+  remediation_tr: "Ad sunucusunda zone transferini kapatın veya yalnızca ikincil sunucularınızın IP adreslerine (tercihen TSIG ile) izin verin."
+  remediation_en: "Disable zone transfers on the nameserver or allow them only to your secondary servers' IP addresses (preferably with TSIG)."
+  references:
+    - https://www.rfc-editor.org/rfc/rfc5936
+    - https://cwe.mitre.org/data/definitions/200.html
