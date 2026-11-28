@@ -122,9 +122,63 @@ Available now:
 |---|---|---|
 | 0 — Passive | Third-party data only, no contact with the target | ✅ On |
 | 1 — Light touch | DNS resolution; per host one TLS handshake (retried once if cut off) and at most 6 HTTP requests | ✅ On |
-| 2 — Active | DNS brute-force / permutation | ❌ Off, requires domain ownership verification |
+| 2 — Active | DNS brute-force, permutations, one AXFR attempt per nameserver | ❌ Off; only for verified domains, chosen per scan |
 
-ShadowSpace does **not** perform port scanning, directory brute-forcing, crawling or exploitation.
+ShadowSpace does **not** perform port scanning, directory brute-forcing, crawling or exploitation —
+not in Tier 2 either.
+
+### Tier 2 (active discovery)
+Tier 2 runs only when **all** of these hold, checked by the API and again by the worker:
+1. The domain (or a parent of it) is verified under *Settings → Verified domains*: publish
+   `_shadowspace-challenge.<domain>` TXT `"shadowspace-verify=<token>"` and press *Verify*. The
+   record is read straight from the zone's authoritative nameservers (public addresses only;
+   truncated UDP answers are retried over TCP). Only the SHA-256 digest of the token is stored.
+   A pending token lasts 7 days, a verification 30 days.
+2. The scan was started with Tier 2 and the box *"I own this domain or have written permission
+   to test it"* was ticked. A verification of `sub.example.com` allows Tier 2 only for
+   `sub.example.com` and the names below it.
+3. Right before the Tier 2 steps run, the TXT record is read **again**. If it is gone, the
+   verification is revoked and the scan continues with Tier 1 only (the scan page says so).
+4. No other Tier 2 scan of the same registrable domain is pending or running.
+
+What Tier 2 does, all within `TIER2_DNS_QPS` (20 queries/s), `TIER2_MAX_QUERIES` (10,000) and
+`TIER2_TIME_BUDGET_S` (600 s) per scan:
+- **DNS brute-force** of `<label>.<domain>` (A queries through the normal resolver). Three random
+  names are asked first; answers that match the zone's wildcard are not counted.
+- **Permutations** (`dev-api`, `api-dev`, `dev.api`) of names found with high confidence (by
+  brute-force, AXFR, certificate logs or two independent sources), at most
+  `TIER2_MAX_PERMUTATIONS` (3,000) candidates.
+- **AXFR:** one zone transfer attempt per authoritative nameserver, only for a zone whose apex is
+  within the verified domain. A nameserver that hands out the zone is a finding (DNS-003, high).
+
+Names found this way go through the same steps as all others (DNS verification, host selection,
+TLS/HTTP, subdomain rules). A scan can be stopped from its page; what it collected is kept. Each
+Tier 2 scan leaves an append-only audit record (verification, consent time, re-check, methods,
+query counts, duration, whether it was stopped) that is shown on the scan and in the report.
+
+Brute-force queries use the system resolver rather than the zone's nameservers: answers match what
+users and the later steps see, CNAMEs leaving the zone are followed, and with DNSSEC the resolver
+can answer many non-existent names from cache instead of asking the target. A name created minutes
+earlier may still be cached as non-existent (up to the zone's negative TTL).
+
+**Own wordlist:** set `TIER2_WORDLIST` to a file with one label per line (UTF-8, lines that are not
+valid labels are skipped). With Docker Compose, mount it into the backend and the worker, e.g. in
+a `docker-compose.override.yml`:
+
+```yaml
+services:
+  backend:
+    volumes: ["./my-wordlist.txt:/wordlists/custom.txt:ro"]
+    environment: { TIER2_WORDLIST: /wordlists/custom.txt }
+  worker:
+    volumes: ["./my-wordlist.txt:/wordlists/custom.txt:ro"]
+    environment: { TIER2_WORDLIST: /wordlists/custom.txt }
+```
+
+The bundled lists are part of the image (`backend/app/wordlists/`, see its README for sources and
+licences). `make tier2-demo` runs the whole Tier 2 flow against two fake nameservers on
+`127.0.0.1` without touching the network; those servers can only be set in that script, never
+through the API or `.env`.
 
 **What a contacted host sees:** `http://host/`, `https://host/` and
 `https://host/.well-known/security.txt`, plus at most three redirect steps each, never leaving the
@@ -292,6 +346,15 @@ gzip) loads after the page when a chart is shown. Both are loaded with `import()
   ShadowSpace commercially, get the licence first. Port and CVE data is not verified by ShadowSpace.
 - **Team Cymru IP-to-ASN** (DNS): <https://www.team-cymru.com/ip-asn-mapping>.
 
+## Bundled wordlists
+| File | Source | Licence |
+|---|---|---|
+| `backend/app/wordlists/subdomains-top2000.txt` | [SecLists](https://github.com/danielmiessler/SecLists) `subdomains-top1million-5000.txt`, trimmed | MIT |
+| `backend/app/wordlists/permutation-words.txt` | [altdns](https://github.com/infosec-au/altdns) `words.txt` | Apache-2.0 |
+
+Licence texts: `backend/app/wordlists/LICENSE-*`; see also `THIRD_PARTY_NOTICES.md`. GPL-licensed
+lists are not bundled.
+
 ## Third-party libraries
 Not a complete list (see `frontend/package.json` and `backend/pyproject.toml`); these are the ones
 added for the relationship graph, loaded only by the graph page:
@@ -316,9 +379,18 @@ added for the relationship graph, loaded only by the graph page:
 
 ## ⚖️ Legal / Authorized use
 ShadowSpace is intended for security research, education, and assessing domains you own
-or are explicitly authorized to assess. Active (Tier 2) features must only be used against
-domains you own or have written permission to test. Users are solely responsible for
-complying with applicable laws and the terms of service of the data sources used.
+or are explicitly authorized to assess. Users are solely responsible for complying with
+applicable laws and the terms of service of the data sources used.
+
+**Tier 2 (active discovery)** sends many DNS queries and zone transfer requests to the target's
+nameservers. Use it only for domains you own or have **written** permission to test, and only
+within the scope of that permission. The DNS TXT verification shows control of the zone at one
+point in time; it is not a legal authorisation, and ticking the confirmation box is your
+statement that you have one. Unauthorised active reconnaissance may be illegal in your country
+and may breach your provider's terms. Keep the audit record and your written permission
+together. Port scanning, directory scanning, crawling and exploitation are not part of
+ShadowSpace.
+
 This software is provided "as is", without warranty of any kind.
 
 ## License
