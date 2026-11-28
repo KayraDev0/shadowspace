@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 from app.models.enums import Confidence, Severity
 from app.schemas.api import CategoryGradeOut, InvestigationSummary, SeverityCounts
 from app.schemas.diff import AssetDiff, DiffSummary, FindingDiff, SourceState
+from app.schemas.verification import Tier2AuditOut
 
 
 class AssetRef(BaseModel):
@@ -58,6 +59,8 @@ class ReportLimit(BaseModel):
 class ReportScope(BaseModel):
     allowed_tier: int
     limits: list[ReportLimit]
+    # Only for scans that asked for Tier 2 (methodology: methods, queries, verification).
+    tier2: Tier2AuditOut | None = None
 
 
 class ReportChanges(BaseModel):

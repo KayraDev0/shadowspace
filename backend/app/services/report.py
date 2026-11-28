@@ -12,6 +12,7 @@ from app import __version__
 from app.analyzers.grading import CategoryGrade, Grade
 from app.analyzers.risk_engine import Rule
 from app.collectors.base import BaseCollector
+from app.models import Tier2Audit
 from app.models.enums import AssetType, Confidence, RelationType, Severity
 from app.schemas.api import CategoryGradeOut, InvestigationSummary, SeverityCounts
 from app.schemas.diff import Change, DiffOut
@@ -32,7 +33,9 @@ from app.schemas.report import (
     SubdomainRow,
     TechnologyRow,
 )
+from app.schemas.verification import Tier2AuditOut
 from app.services.diff_summary import CATEGORY
+from app.services.registry import for_tier
 from app.services.scan_data import ScanData, ScanFinding
 from app.services.scan_limits import recorded_limits
 from app.services.scan_state import scan_grades, warning_codes
@@ -56,7 +59,9 @@ def build_report(
     rules: Sequence[Rule],
     collectors: Sequence[BaseCollector],
     diff: DiffOut | None = None,
+    tier2: Tier2Audit | None = None,
 ) -> ReportOut:
+    collectors = for_tier(list(collectors), scan.investigation.allowed_tier)
     by_id = {rule.id: rule for rule in rules}
     grades = scan_grades(scan.stored, scan.facts, scan.statuses, collectors)
     findings = _findings(scan.stored, by_id)
@@ -72,6 +77,7 @@ def build_report(
         scope=ReportScope(
             allowed_tier=scan.investigation.allowed_tier,
             limits=[ReportLimit(setting=k, value=v) for k, v in limits.items()],
+            tier2=Tier2AuditOut.model_validate(tier2) if tier2 is not None else None,
         ),
         grades=[CategoryGradeOut.model_validate(g) for g in grades],
         executive=_executive(scan, findings, grades),

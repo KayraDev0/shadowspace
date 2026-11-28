@@ -7,11 +7,14 @@ data an older collector did not record) is "not comparable", never "gone" or "fi
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from functools import cache
 from typing import Any
 
 from app.analyzers.grading import CategoryGrade
-from app.analyzers.risk_engine import Rule
+from app.analyzers.risk_engine import Rule, default_rules
 from app.collectors.base import BaseCollector
+from app.core.tier2 import TIER2_COLLECTORS
+from app.core.tiers import Tier
 from app.models.enums import AssetType, Confidence, RelationType, Severity
 from app.schemas.api import CoverageOut, InvestigationSummary, SeverityCounts
 from app.schemas.diff import (
@@ -249,11 +252,27 @@ def _tracked(scan: ScanData, key: AssetKey) -> dict[str, Any]:
     return tracked
 
 
+@cache
+def tier2_rule_ids() -> frozenset[str]:
+    """Rules that only read facts of Tier 2 collectors (e.g. DNS-003, open AXFR)."""
+    return frozenset(
+        rule.id
+        for rule in default_rules()
+        if all(field.split(".", 1)[0] in TIER2_COLLECTORS for field in rule.condition.fields())
+    )
+
+
+def _without_tier2(scan: ScanData) -> bool:
+    return scan.investigation.allowed_tier < Tier.ACTIVE
+
+
 def _source_reason(scan: ScanData, collectors: Iterable[str]) -> NotComparable | None:
     """None when at least one of the collectors fully ran in this scan."""
     names = list(collectors)
     if any(scan.complete(name) for name in names):
         return None
+    if names and set(names) <= TIER2_COLLECTORS and _without_tier2(scan):
+        return NotComparable.TIER_CHANGED
     if any(name in scan.statuses for name in names):
         return NotComparable.SOURCE_FAILED
     return NotComparable.SOURCE_MISSING
@@ -345,6 +364,8 @@ def _finding_reason(
     if finding.category in scan.incomplete:
         return NotComparable.SOURCE_FAILED
     if known_rule and outcome is None:
+        if finding.rule_id in tier2_rule_ids() and _without_tier2(scan):
+            return NotComparable.TIER_CHANGED
         return NotComparable.DATA_MISSING
     if key == scan.subject(finding.category):
         return None
@@ -494,13 +515,20 @@ def _grade_diffs(
 ) -> list[GradeDiff]:
     before = {g.category: g for g in base_grades}
     # A collector one of the scans did not have yet.
-    missing = _categories(head, head.statuses.keys() ^ base.statuses.keys())
+    differing = head.statuses.keys() ^ base.statuses.keys()
+    missing = _categories(head, differing)
+    # Only the Tier 2 collectors differ, because one scan ran without Tier 2.
+    tier_missing: set[str] = set()
+    if differing <= TIER2_COLLECTORS and (_without_tier2(head) != _without_tier2(base)):
+        tier_missing = missing
     diffs = []
     for after in head_grades:
         old = before.get(after.category)
         reason: NotComparable | None = None
         if old is None or after.category in missing:
             reason = NotComparable.SOURCE_MISSING
+            if after.category in tier_missing:
+                reason = NotComparable.TIER_CHANGED
         elif after.category in base.incomplete or after.category in head.incomplete:
             reason = NotComparable.SOURCE_FAILED
         elif _coverage(old) != _coverage(after):
@@ -558,6 +586,9 @@ def _scope(
         for name, used in head_limits.items()
         if used != base_limits.get(name)
     ]
+    head_tier, base_tier = head.investigation.allowed_tier, base.investigation.allowed_tier
+    if head_tier != base_tier:
+        limits.append(LimitDiff(setting="ALLOWED_TIER", base=base_tier, head=head_tier))
     before = {g.category: _coverage(g) for g in base_grades}
     coverage = [
         CoverageDiff(category=g.category, base=before.get(g.category, []), head=_coverage(g))

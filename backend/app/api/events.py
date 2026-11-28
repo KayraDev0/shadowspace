@@ -29,7 +29,7 @@ POLL_INTERVAL_S = 1.0
 # Comment lines keep proxies from closing an idle stream.
 HEARTBEAT_S = 15.0
 _RETRY_MS = 3000
-_FINISHED = (InvestigationStatus.DONE, InvestigationStatus.FAILED)
+_FINISHED = (InvestigationStatus.DONE, InvestigationStatus.FAILED, InvestigationStatus.STOPPED)
 
 
 async def _load(

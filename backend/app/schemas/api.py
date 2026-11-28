@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -8,12 +8,18 @@ from app.analyzers.grading import Grade, GradeReason, LimitKind
 from app.collectors.base import RunStatus
 from app.core.validation import DomainError
 from app.models.enums import AssetType, Confidence, InvestigationStatus, RelationType, Severity
+from app.schemas.verification import Tier2AuditOut
 
 
 class InvestigationCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     domain: str = Field(max_length=1000)
+    # 2 only for a verified domain, together with `tier2_consent` (checked by the API and
+    # again when the scan starts).
+    allowed_tier: Literal[1, 2] = 1
+    # "I own this domain or have written permission to test it."
+    tier2_consent: bool = False
 
 
 class ValidationErrorDetail(BaseModel):
@@ -133,6 +139,12 @@ class InvestigationDetail(InvestigationSummary):
     # Normalised collector output keyed by namespace: domain, dns, email.
     facts: dict[str, dict[str, Any]]
     changed_limits: list[ChangedLimitOut]
+    # Only for scans that asked for Tier 2: the audit record (re-check, queries, stop).
+    tier2: Tier2AuditOut | None = None
+
+
+class StopResult(BaseModel):
+    status: InvestigationStatus
 
 
 class AssetOut(BaseModel):

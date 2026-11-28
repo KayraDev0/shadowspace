@@ -7,7 +7,7 @@ from arq.connections import RedisSettings
 from arq.worker import Function, func
 
 from app.analyzers.risk_engine import default_rules
-from app.core.config import get_settings
+from app.core.config import TIER2_MAX_TIME_BUDGET_S, get_settings
 from app.core.db import get_engine, get_sessionmaker
 from app.core.logging import configure_logging
 from app.services.context import context_factory
@@ -15,6 +15,7 @@ from app.services.investigation_runner import RUN_TIMEOUT_S, InvestigationRunner
 from app.services.queue import (
     JOB_NAME,
     MAX_ATTEMPTS,
+    RedisStopSignal,
     count_attempt,
     mark_interrupted,
     recover_unfinished,
@@ -41,7 +42,11 @@ async def startup(ctx: dict[str, Any]) -> None:
     ctx["clients"] = clients
     sessions = get_sessionmaker()
     ctx["runner"] = InvestigationRunner(
-        sessions, build_collectors(), await clients.__aenter__(), settings.collector_concurrency
+        sessions,
+        build_collectors(),
+        await clients.__aenter__(),
+        settings.collector_concurrency,
+        stop_signal=RedisStopSignal(ctx["redis"]),
     )
     await recover_unfinished(sessions, ctx["redis"])
 
@@ -59,7 +64,7 @@ class WorkerSettings:
     redis_settings = RedisSettings.from_dsn(get_settings().redis_url)
     max_jobs = _MAX_JOBS
     # The runner stops itself first, so the row is always marked failed.
-    job_timeout = RUN_TIMEOUT_S + 60
+    job_timeout = RUN_TIMEOUT_S + TIER2_MAX_TIME_BUDGET_S + 60
     # Attempts are counted by `run_investigation`; this only has to be higher.
     max_tries = MAX_ATTEMPTS + 2
     keep_result = 0

@@ -23,7 +23,8 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models import Investigation
-from app.models.enums import InvestigationStatus
+from app.models.enums import InvestigationStatus, Tier2Outcome
+from app.services import tier2_audit
 
 log = structlog.get_logger()
 
@@ -40,6 +41,8 @@ class QueueUnavailableError(Exception):
 class JobQueue(Protocol):
     async def enqueue(self, investigation_id: uuid.UUID) -> None: ...
 
+    async def request_stop(self, investigation_id: uuid.UUID) -> None: ...
+
 
 def create_redis(url: str) -> ArqRedis:
     """Connects lazily, so the API can start while Redis is down."""
@@ -50,6 +53,13 @@ def create_redis(url: str) -> ArqRedis:
 def job_id(investigation_id: uuid.UUID) -> str:
     # A fixed id per investigation makes ARQ ignore duplicate enqueues.
     return f"investigation:{investigation_id}"
+
+
+def stop_key(investigation_id: uuid.UUID) -> str:
+    return f"shadowspace:stop:{investigation_id}"
+
+
+_STOP_TTL_S = 2 * 3600
 
 
 def attempts_key(investigation_id: uuid.UUID) -> str:
@@ -67,6 +77,22 @@ class ArqJobQueue:
             )
         except (RedisError, OSError, TimeoutError) as exc:
             raise QueueUnavailableError(type(exc).__name__) from exc
+
+    async def request_stop(self, investigation_id: uuid.UUID) -> None:
+        try:
+            await self._redis.set(stop_key(investigation_id), "1", ex=_STOP_TTL_S)
+        except (RedisError, OSError, TimeoutError) as exc:
+            raise QueueUnavailableError(type(exc).__name__) from exc
+
+
+class RedisStopSignal:
+    """Read by the runner while a scan runs (see `InvestigationRunner._watch_stop`)."""
+
+    def __init__(self, redis: ArqRedis) -> None:
+        self._redis = redis
+
+    async def requested(self, investigation_id: uuid.UUID) -> bool:
+        return bool(await self._redis.exists(stop_key(investigation_id)))
 
 
 async def count_attempt(redis: ArqRedis, investigation_id: uuid.UUID) -> int:
@@ -137,3 +163,4 @@ async def mark_interrupted(
         row.status = InvestigationStatus.FAILED
         row.finished_at = datetime.now(UTC)
         await session.commit()
+    await tier2_audit.finalize(sessions, investigation_id, Tier2Outcome.FAILED)

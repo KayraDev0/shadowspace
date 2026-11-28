@@ -53,6 +53,8 @@ class NotComparable(StrEnum):
     # facts version) differs from this scan's, or one of the two did not record it.
     METHOD_CHANGED = "method_changed"
     METHOD_UNKNOWN = "method_unknown"
+    # Only Tier 2 (active discovery) could find it, and the other scan ran without Tier 2.
+    TIER_CHANGED = "tier_changed"
 
 
 class FindingNote(StrEnum):
@@ -118,7 +120,7 @@ class GradeDiff(BaseModel):
 
 
 class LimitDiff(BaseModel):
-    setting: str  # HTTP_HOST_LIMIT, SUBDOMAIN_MAX
+    setting: str  # HTTP_HOST_LIMIT, SUBDOMAIN_MAX, ALLOWED_TIER
     base: int | None
     head: int | None
 
