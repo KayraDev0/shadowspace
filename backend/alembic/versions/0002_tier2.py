@@ -168,10 +168,16 @@ def downgrade() -> None:
     op.create_check_constraint(
         op.f("ck_investigations_status"), "investigations", f"status IN ({_STATUSES_OLD})"
     )
-    # Audit records are kept on purpose: dropping them needs an explicit manual step.
+    # Audit records are never dropped silently: export them first.
+    op.execute(
+        "DO $$ BEGIN IF EXISTS (SELECT 1 FROM tier2_audits) THEN RAISE EXCEPTION "
+        "'tier2_audits has records; export them before downgrading'; END IF; END $$"
+    )
     op.execute("DROP TRIGGER tier2_audits_no_truncate ON tier2_audits")
     op.execute("DROP TRIGGER tier2_audits_append_only ON tier2_audits")
-    op.execute("ALTER TABLE tier2_audits RENAME TO tier2_audits_archived")
+    op.drop_index(op.f("ix_tier2_audits_domain"), table_name="tier2_audits")
+    op.drop_table("tier2_audits")
+    op.execute("DROP FUNCTION tier2_audit_guard()")
     op.drop_table("domain_verifications")
     op.create_table(
         "domain_verifications",
