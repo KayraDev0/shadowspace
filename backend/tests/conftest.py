@@ -19,7 +19,7 @@ NOW = datetime(2026, 11, 26, tzinfo=UTC)
 BOOTSTRAP = "https://data.iana.org/rdap/dns.json"
 RDAP_EXAMPLE = "https://rdap.registry.test/com/v1/domain/example.com"
 ContextFactory = Callable[..., InvestigationContext]
-pytest_plugins = ["tests.db", "tests.redis"]
+pytest_plugins = ["tests.db", "tests.redis", "tests.tier2_fixtures"]
 
 
 @pytest.fixture(autouse=True)
