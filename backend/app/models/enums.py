@@ -6,6 +6,8 @@ class InvestigationStatus(StrEnum):
     RUNNING = "running"
     DONE = "done"
     FAILED = "failed"
+    # Stopped on request; what was collected until then is kept.
+    STOPPED = "stopped"
 
 
 class AssetType(StrEnum):
@@ -44,3 +46,26 @@ class Confidence(StrEnum):
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
+
+
+class VerificationMethod(StrEnum):
+    DNS_TXT = "dns_txt"
+
+
+class VerificationStatus(StrEnum):
+    PENDING = "pending"
+    VERIFIED = "verified"
+    # The pending token or the verification ran out.
+    EXPIRED = "expired"
+    # Cancelled by the user, or the TXT record was gone when a Tier 2 scan re-checked it.
+    REVOKED = "revoked"
+
+
+class Tier2Outcome(StrEnum):
+    # Created with the investigation; not yet run.
+    PENDING = "pending"
+    COMPLETED = "completed"
+    STOPPED = "stopped"
+    # The re-check at scan start failed: the scan ran with Tier 1 only.
+    DENIED = "denied"
+    FAILED = "failed"
