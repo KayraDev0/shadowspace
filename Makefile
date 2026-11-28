@@ -1,4 +1,4 @@
-.PHONY: up dev worker migrate test lint fmt types report-check
+.PHONY: up dev worker migrate test lint fmt types report-check tier2-demo
 
 # Full stack in Docker (same as the README quick start).
 up:
@@ -37,3 +37,8 @@ types:
 # make report-check [ID=<investigation uuid>] [REPORT_LANG=tr|en]
 report-check:
 	@bash scripts/report-check.sh "$(ID)" "$(or $(REPORT_LANG),tr)"
+
+# Optional: Tier 2 (ownership check, brute-force, permutations, AXFR) end to end against two
+# local fake nameservers on 127.0.0.1. Needs no database and contacts nothing else.
+tier2-demo:
+	cd backend && uv run python -m tests.tier2_demo

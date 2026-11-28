@@ -1,6 +1,7 @@
 import asyncio
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any, cast
 
 import httpx
@@ -411,3 +412,15 @@ async def test_context_factory_uses_the_real_locator() -> None:
         ctx = build(validate_domain("example.com"), 2)
     assert isinstance(ctx.nameservers, AuthoritativeLocator)
     assert ctx.tier2 is None
+
+
+def test_fake_nameservers_are_only_reachable_from_tests() -> None:
+    # The locator that can point at 127.0.0.1 lives in tests/, which the application
+    # never imports and the Docker image does not contain.
+    app_dir = Path(__file__).parents[1] / "app"
+    for source in app_dir.rglob("*.py"):
+        text = source.read_text(encoding="utf-8")
+        assert "from tests" not in text and "import tests" not in text, source
+        assert "StaticLocator" not in text, source
+    ignored = (Path(__file__).parents[1] / ".dockerignore").read_text().split()
+    assert "tests" in ignored
