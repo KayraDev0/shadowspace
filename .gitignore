@@ -34,8 +34,9 @@ build/
 node_modules/
 frontend/dist/
 
-# Wordlists (download at runtime)
+# Wordlists (download at runtime); only the small bundled Tier 2 lists are tracked
 wordlists/
+!backend/app/wordlists/
 
 # OS / IDE
 .DS_Store
