@@ -9,6 +9,7 @@
 *.key
 
 # Scan output / real data — NEVER commit
+*.log
 reports/
 exports/
 scans/
@@ -34,9 +35,20 @@ build/
 node_modules/
 frontend/dist/
 
-# Wordlists (download at runtime); only the small bundled Tier 2 lists are tracked
+# Wordlists (download at runtime) and users' own lists (TIER2_WORDLIST)
 wordlists/
+my-wordlist*.txt
+*.local.txt
+# Only the bundled Tier 2 lists, their licences and README are tracked in this folder
 !backend/app/wordlists/
+backend/app/wordlists/*
+!backend/app/wordlists/subdomains-top2000.txt
+!backend/app/wordlists/permutation-words.txt
+!backend/app/wordlists/LICENSE-*
+!backend/app/wordlists/README.md
+
+# Local Docker Compose overrides (own wordlist mounts, local paths)
+docker-compose.override.yml
 
 # OS / IDE
 .DS_Store
