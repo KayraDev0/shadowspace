@@ -166,6 +166,20 @@ def test_low_confidence_names_are_hidden_by_default() -> None:
     assert "archive" in by_label(everything)["old.example.com"].badges
 
 
+def test_tier2_sources_become_badges() -> None:
+    scan = Scan()
+    scan.host("dev.example.com", sources=["dns_bruteforce", "crtsh"])
+    scan.host("dev2.example.com", sources=["permutation"])
+    scan.host("int.example.com", sources=["axfr", "dns_bruteforce"])
+    scan.host("www.example.com", sources=["crtsh"])
+
+    nodes = by_label(scan.graph())
+    assert nodes["dev.example.com"].badges == ["dns_bruteforce"]
+    assert nodes["dev2.example.com"].badges == ["permutation"]
+    assert nodes["int.example.com"].badges == ["dns_bruteforce", "axfr"]
+    assert nodes["www.example.com"].badges == []
+
+
 def test_type_filter_keeps_the_domain() -> None:
     scan = Scan()
     scan.host("a.example.com", "192.0.2.1")
