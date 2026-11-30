@@ -1275,6 +1275,7 @@ export const tr = {
     unavailable: "Tahmin alınamadı; yeniden deneyin.",
   },
   tier2Scan: {
+    summaryTitle: "Tier 2 (aktif keşif)",
     deniedLive: "Tier 2 çalışmadı — tarama Tier 1 ile devam ediyor",
     deniedLiveDetail:
       "Tarama başında alan adı doğrulaması yeniden kontrol edildi ve geçersiz çıktı; brute-force, permütasyon ve AXFR yapılmıyor.",

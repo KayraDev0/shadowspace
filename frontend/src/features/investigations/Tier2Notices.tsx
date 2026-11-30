@@ -170,7 +170,7 @@ export function ScanOutcomeNotices({ investigation }: { investigation: Investiga
     const total = Number(audit.queries.total ?? 0);
     const limit = audit.queries.limit_reached;
     notices.push(
-      <Notice key="tier2" icon={Radar} tone="neutral" title={t("tier2Scan.banner")}>
+      <Notice key="tier2" icon={Radar} tone="neutral" title={t("tier2Scan.summaryTitle")}>
         <p>
           {t("tier2Scan.summary", {
             total: formatNumber(total, language),

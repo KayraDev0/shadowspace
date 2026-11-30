@@ -1284,6 +1284,7 @@ export const en: Translation = {
     unavailable: "The estimate could not be loaded; try again.",
   },
   tier2Scan: {
+    summaryTitle: "Tier 2 (active discovery)",
     deniedLive: "Tier 2 did not run — the scan is continuing with Tier 1",
     deniedLiveDetail:
       "The domain verification was checked again at the start of the scan and was no longer valid; no brute-force, permutation or AXFR queries are sent.",
