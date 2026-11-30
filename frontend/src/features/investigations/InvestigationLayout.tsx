@@ -9,6 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RescanButton } from "@/features/investigations/RescanButton";
 import { CollectorList, ScanProgress } from "@/features/investigations/ScanProgress";
+import {
+  ScanOutcomeNotices,
+  StopButton,
+  Tier2Banner,
+} from "@/features/investigations/Tier2Notices";
 import { useLanguage } from "@/i18n";
 import { ApiError } from "@/lib/api/client";
 import { createErrorMessage } from "@/lib/api/errors";
@@ -58,7 +63,9 @@ export default function InvestigationLayout() {
         title={data.domain}
         description={`${t("scan.startedAt")}: ${formatDateTime(data.created_at, language)}`}
         actions={
-          !isActive(data.status) && (
+          isActive(data.status) ? (
+            <StopButton id={data.id} />
+          ) : (
             <div className="flex flex-wrap items-center gap-2">
               {data.status === "done" && (
                 <Button variant="outline" asChild>
@@ -82,6 +89,8 @@ export default function InvestigationLayout() {
           {createErrorMessage(create.error)}
         </p>
       )}
+
+      {isActive(data.status) && data.tier2 && <Tier2Banner domain={data.domain} />}
 
       {isActive(data.status) ? (
         <ScanProgress investigation={data} connected={connected} />
@@ -115,6 +124,7 @@ export default function InvestigationLayout() {
               </NavLink>
             ))}
           </nav>
+          <ScanOutcomeNotices investigation={data} />
           {hasErrors && (
             <details className="rounded-lg border bg-surface px-4 py-3 text-sm">
               <summary className="cursor-pointer text-severity-medium">

@@ -1301,7 +1301,7 @@ export const tr = {
       denied: "Çalışmadı (Tier 1 ile devam)",
       failed: "Başarısız",
     },
-    limitReached: { query_limit: "sorgu sınırı", time_budget: "süre bütçesi" },
+    limitReached: { queries: "sorgu sınırı", time: "süre bütçesi", stopped: "kullanıcı durdurdu" },
   },
   verification: {
     title: "Doğrulanmış alan adları",

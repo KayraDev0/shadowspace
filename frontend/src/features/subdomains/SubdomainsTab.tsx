@@ -5,7 +5,12 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { investigationPath } from "@/app/nav";
-import { Badge, NameConfidenceBadge, SubdomainStatusBadge } from "@/components/shared/badges";
+import {
+  Badge,
+  NameConfidenceBadge,
+  SourceBadge,
+  SubdomainStatusBadge,
+} from "@/components/shared/badges";
 import { ColumnPicker } from "@/components/shared/ColumnPicker";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState, ErrorState } from "@/components/shared/layout";
@@ -255,7 +260,7 @@ export default function SubdomainsTab() {
           <ul className="flex flex-wrap gap-1">
             {info.row.original.sources.map((item) => (
               <li key={item}>
-                <Badge>{sourceName(item, t)}</Badge>
+                <SourceBadge source={item} />
               </li>
             ))}
           </ul>

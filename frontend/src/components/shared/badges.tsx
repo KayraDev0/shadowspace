@@ -1,7 +1,9 @@
+import { Radar } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { Grade, InvestigationStatus, Severity } from "@/lib/api/types";
 import { GRADE_STYLE, SEVERITY_BADGE } from "@/lib/severity";
+import { ACTIVE_SOURCES, sourceName } from "@/lib/sources";
 import type { NameConfidence, SubdomainStatus } from "@/lib/subdomains";
 import { cn } from "@/lib/utils";
 
@@ -86,6 +88,20 @@ export function NameConfidenceBadge({ confidence }: { confidence: NameConfidence
       title={t(`nameConfidenceHint.${confidence}`)}
     >
       {t(`nameConfidence.${confidence}`)}
+    </span>
+  );
+}
+
+/** A discovery source; Tier 2 methods are outlined with an icon so they stand out. */
+export function SourceBadge({ source, label }: { source: string; label?: string }) {
+  const { t } = useTranslation();
+  const text = label ?? sourceName(source, t);
+  if (!ACTIVE_SOURCES.has(source)) return <Badge>{text}</Badge>;
+  return (
+    <span className={cn(BASE, "border border-border-hover bg-transparent text-foreground")}>
+      <Radar className="size-3 text-secondary" aria-hidden />
+      {text}
+      <span className="sr-only"> (Tier 2)</span>
     </span>
   );
 }

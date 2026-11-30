@@ -2,7 +2,7 @@ import { createColumnHelper } from "@tanstack/react-table";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Badge, SeverityBadge } from "@/components/shared/badges";
+import { SeverityBadge, SourceBadge } from "@/components/shared/badges";
 import { DataTable } from "@/components/shared/DataTable";
 import { useLanguage } from "@/i18n";
 import type { GraphNode } from "@/lib/api/types";
@@ -84,7 +84,11 @@ export function GraphList({
         cell: (info) => (
           <span className="flex flex-wrap gap-1">
             {(info.row.original.node.badges ?? []).map((badge) => (
-              <Badge key={badge}>{t(`graph.badge.${badge}`, { defaultValue: badge })}</Badge>
+              <SourceBadge
+                key={badge}
+                source={badge}
+                label={t(`graph.badge.${badge}`, { defaultValue: badge })}
+              />
             ))}
           </span>
         ),

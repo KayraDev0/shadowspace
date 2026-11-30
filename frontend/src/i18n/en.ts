@@ -1310,7 +1310,7 @@ export const en: Translation = {
       denied: "Did not run (continued with Tier 1)",
       failed: "Failed",
     },
-    limitReached: { query_limit: "query limit", time_budget: "time budget" },
+    limitReached: { queries: "query limit", time: "time budget", stopped: "stopped by the user" },
   },
   verification: {
     title: "Verified domains",
