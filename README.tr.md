@@ -148,6 +148,32 @@ Tier 2 yalnızca aşağıdakilerin **hepsi** sağlandığında çalışır; API 
    doğrulama iptal edilir ve tarama yalnızca Tier 1 ile sürer (tarama sayfası bunu belirtir).
 4. Aynı kayıtlı alan adı için bekleyen veya çalışan başka bir Tier 2 taraması yoktur.
 
+#### Tier 2 adım adım kullanım
+> **Yasal uyarı:** Tier 2'yi yalnızca sahibi olduğunuz veya test etmek için **yazılı** izniniz
+> bulunan alan adlarında kullanın. TXT kaydı zone üzerindeki denetimi gösterir, hukuki yetki
+> değildir. Bkz. [Yasal uyarı / Yetkili kullanım](#️-yasal-uyarı--yetkili-kullanım).
+
+1. *Ayarlar → Doğrulanmış alan adları → Yönet* sayfasını açın, alan adını girip *Alan adı ekle*'ye
+   basın.
+2. Sayfa TXT kaydını **yalnızca bir kez** gösterir: ad `_shadowspace-challenge.<alan adı>`, değer
+   `shadowspace-verify=<token>`; ikisinin de kopyala düğmesi vardır. Değeri hemen kaydedin;
+   yalnızca özeti saklandığı için kaybederseniz yeni token üretmeniz gerekir.
+3. DNS sağlayıcınızın panelinde (ör. Cloudflare: *DNS › Records › Add record*; GoDaddy: *DNS › Yeni
+   kayıt ekle*) bu ad ve değerle bir **TXT** kaydı ekleyin. Alan adını kendisi ekleyen panellerde
+   ada yalnızca `_shadowspace-challenge` yazın. Yayılma birkaç dakika sürebilir.
+4. *Doğrula*'ya basın. Başarısız olursa satırda nedeni anlaşılır biçimde yazar (kayıt henüz
+   görünmüyor, herkese açık ad sunucusu yok, …); bekleyip tekrar deneyin.
+5. *Yeni tarama* ekranında alan adını girip *Tier 2*'yi seçin. Doğrulanmamış, süresi dolmuş veya
+   iptal edilmiş alan adında seçenek kilitlidir ve doğrulama sayfasına bağlantı verir.
+6. Onay penceresi yöntemleri (brute-force, permütasyon, AXFR), olası sorgu sayısını, hız sınırını
+   ve süre tahminini gösterir. Sahiplik/izin kutusu işaretlenmeden tarama başlamaz.
+7. Tarama sürerken sayfada *Aktif tarama (Tier 2)* bandı ve *Durdur* düğmesi (onay ister) görünür;
+   durdurulan tarama kısmi sonuçları korur. Tier 2 ile bulunan adlar alt alan adı tablosunda ve
+   grafikte *brute-force*, *permütasyon* veya *AXFR* rozeti taşır.
+8. Tier 2 kullandığınız sürece TXT kaydını silmeyin. Silinirse sonraki Tier 2 taraması *"Tier 2
+   çalışmadı — tarama Tier 1 ile devam edildi"* uyarısını gösterir. Doğrulama sayfasındaki *İptal
+   et* Tier 2'yi o alan adı için hemen kapatır.
+
 Tier 2'nin yaptıkları; tarama başına `TIER2_DNS_QPS` (saniyede 20 sorgu), `TIER2_MAX_QUERIES`
 (10.000) ve `TIER2_TIME_BUDGET_S` (600 sn) sınırları içinde:
 - **DNS brute-force:** `<etiket>.<alan adı>` adları için normal çözümleyici üzerinden A sorgusu.
@@ -288,6 +314,7 @@ o kaynak tarama sayfasında hatasıyla birlikte listelenir.
 | Komut | Ne yapar |
 |---|---|
 | `make test` | Backend ve frontend testleri (çevrimdışı; `shadowspace_test` veritabanını ve içeriği silinen 15 numaralı Redis veritabanını kullanır) |
+| `make perf` | Süre ölçen performans testi (5.000 alt alan adı < 5 sn); süre makineye bağlı olduğu için `make test`'e dahil değildir |
 | `make worker` | Yalnızca iş worker'ını çalıştırır (`make dev` zaten başlatır) |
 | `make lint` | ruff, mypy, ESLint ve TypeScript kontrolleri |
 | `make fmt` | Kodu biçimlendirir |

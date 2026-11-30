@@ -141,6 +141,32 @@ Tier 2 runs only when **all** of these hold, checked by the API and again by the
    verification is revoked and the scan continues with Tier 1 only (the scan page says so).
 4. No other Tier 2 scan of the same registrable domain is pending or running.
 
+#### Using Tier 2, step by step
+> **Legal:** use Tier 2 only on domains you own or have **written** permission to test. The TXT
+> record proves control of the zone, not legal authorisation. See
+> [Legal / Authorized use](#️-legal--authorized-use).
+
+1. Open *Settings → Verified domains → Manage*, enter the domain and press *Add domain*.
+2. The page shows the TXT record **once**: name `_shadowspace-challenge.<domain>` and value
+   `shadowspace-verify=<token>`, each with a copy button. Save the value now; only its hash is
+   stored, so a lost value means generating a new token.
+3. In your DNS provider's panel (e.g. Cloudflare: *DNS › Records › Add record*; GoDaddy: *DNS › Add
+   new record*) add a **TXT** record with that name and value. Panels that append the domain
+   themselves only want `_shadowspace-challenge`. Propagation can take a few minutes.
+4. Press *Verify*. If it fails, the row says why in plain words (record not found yet, no public
+   nameserver, …); wait and try again.
+5. On *New investigation* enter the domain and choose *Tier 2*. For an unverified, expired or
+   revoked domain the option is locked and links to the verification page.
+6. The confirmation dialog lists the methods (brute-force, permutations, AXFR), the expected
+   number of queries, the rate limit and the estimated duration. The scan starts only after the
+   ownership/permission box is ticked.
+7. While it runs, the scan page shows an *Active scan (Tier 2)* band and a *Stop* button (asks
+   first; a stopped scan keeps partial results). Names found by Tier 2 carry *brute-force*,
+   *permutation* or *AXFR* badges in the subdomain table and the graph.
+8. Keep the TXT record while you use Tier 2. If it is removed, the next Tier 2 scan says
+   *"Tier 2 did not run — the scan continued with Tier 1"*. *Revoke* on the verification page
+   ends Tier 2 for the domain at once.
+
 What Tier 2 does, all within `TIER2_DNS_QPS` (20 queries/s), `TIER2_MAX_QUERIES` (10,000) and
 `TIER2_TIME_BUDGET_S` (600 s) per scan:
 - **DNS brute-force** of `<label>.<domain>` (A queries through the normal resolver). Three random
@@ -280,6 +306,7 @@ the scan; that source is listed with its error on the scan page.
 | Command | What it does |
 |---|---|
 | `make test` | Backend and frontend tests (offline; uses `shadowspace_test` and Redis database 15, which is flushed) |
+| `make perf` | Wall-clock benchmark (5,000 subdomains in < 5 s); kept out of `make test` because timing depends on the machine |
 | `make worker` | Run only the job worker (`make dev` already starts it) |
 | `make lint` | ruff, mypy, ESLint and TypeScript checks |
 | `make fmt` | Format the code |
