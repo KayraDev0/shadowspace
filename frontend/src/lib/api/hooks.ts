@@ -96,7 +96,50 @@ export function useCreateInvestigation() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: api.createInvestigation,
-    onSuccess: () => client.invalidateQueries({ queryKey: ["investigations"] }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ["eligibility"] });
+      return client.invalidateQueries({ queryKey: ["investigations"] });
+    },
+  });
+}
+
+/** Asks a running scan to stop; the live events then bring the final state. */
+export function useStopInvestigation(id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => api.stopInvestigation(id),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["investigation", id] }),
+  });
+}
+
+export function useVerifications() {
+  return useQuery({ queryKey: ["verifications"], queryFn: api.listVerifications });
+}
+
+/** Mutations that change one verification refresh the list and the Tier 2 checks. */
+function useVerificationMutation<T>(mutationFn: (domain: string) => Promise<T>) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: async () => {
+      void client.invalidateQueries({ queryKey: ["eligibility"] });
+      await client.invalidateQueries({ queryKey: ["verifications"] });
+    },
+  });
+}
+
+export const useCreateVerification = () => useVerificationMutation(api.createVerification);
+export const useVerifyDomain = () => useVerificationMutation(api.verifyDomain);
+export const useRevokeVerification = () => useVerificationMutation(api.revokeVerification);
+
+/** Whether a Tier 2 scan of `domain` may start, and what it would do. */
+export function useTier2Eligibility(domain: string) {
+  return useQuery({
+    queryKey: ["eligibility", domain],
+    queryFn: () => api.getEligibility(domain),
+    enabled: domain.length > 0,
+    staleTime: 30_000,
+    retry: retryServerErrors,
   });
 }
 

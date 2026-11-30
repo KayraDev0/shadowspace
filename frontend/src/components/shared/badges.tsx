@@ -42,6 +42,7 @@ const STATUS_DOT: Record<InvestigationStatus, string> = {
   running: "bg-primary animate-pulse motion-reduce:animate-none",
   done: "bg-emerald-400",
   failed: "bg-rose-400",
+  stopped: "bg-severity-medium",
 };
 
 export function StatusBadge({ status }: { status: InvestigationStatus }) {

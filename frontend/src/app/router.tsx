@@ -60,6 +60,10 @@ export const router = createBrowserRouter([
       },
       { path: "/reports", element: page(() => import("@/features/report/ReportsPage")) },
       { path: "/settings", element: page(() => import("@/features/settings/SettingsPage")) },
+      {
+        path: "/settings/domains",
+        element: page(() => import("@/features/verification/VerificationsPage")),
+      },
       { path: "*", element: <NotFound /> },
     ],
   },

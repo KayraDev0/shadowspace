@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+
 export function formatDateTime(value: string | null | undefined, locale: string): string {
   return format(value, locale, { dateStyle: "medium", timeStyle: "short" });
 }
@@ -66,4 +68,11 @@ export function signatureName(certificate: {
 
 export function formatNumber(value: number, locale: string): string {
   return new Intl.NumberFormat(locale).format(value);
+}
+
+/** "45 sn" or "2 dk 5 sn"; `t` supplies the units. */
+export function formatDuration(seconds: number, t: TFunction): string {
+  const total = Math.max(0, Math.round(seconds));
+  if (total < 60) return t("common.durationSeconds", { seconds: total });
+  return t("common.durationMinutes", { minutes: Math.floor(total / 60), seconds: total % 60 });
 }

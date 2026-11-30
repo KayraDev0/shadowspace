@@ -42,9 +42,12 @@ export default function InvestigationLayout() {
   }
 
   const rescan = () =>
-    create.mutate(data.domain, {
-      onSuccess: (next) => navigate(investigationPath(next.id)),
-    });
+    create.mutate(
+      { domain: data.domain },
+      {
+        onSuccess: (next) => navigate(investigationPath(next.id)),
+      },
+    );
   const hasErrors = data.collectors.some(
     (collector) => collector.errors.length > 0 || (collector.warnings?.length ?? 0) > 0,
   );
