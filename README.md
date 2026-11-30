@@ -12,6 +12,32 @@ language, prioritizes risks, and visualizes the domain's digital footprint as an
 TLS, web, exposure and takeover candidates; the footprint graph; change tracking and reports; and
 optional Tier 2 active discovery. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Screenshots
+
+**Dashboard** — list of past scans with status, progress and finding counts.
+
+![ShadowSpace dashboard with the list of scans](docs/screenshots/dashboard.png)
+
+**Scan overview** — category grades (A–F), severity breakdown and the most important findings.
+
+![Scan overview page with category grades and findings](docs/screenshots/overview.png)
+
+**Footprint graph** — domains, subdomains, IPs, certificates and their relations as an interactive graph.
+
+![Interactive footprint graph of a domain's assets](docs/screenshots/graph.png)
+
+**Subdomains** — discovered subdomains with search, filters, sorting and CSV export.
+
+![Subdomains table with filters](docs/screenshots/subdomains.png)
+
+**Report** — a shareable summary of the scan's findings and remediation advice.
+
+![Scan report page](docs/screenshots/report.png)
+
+**New scan** — start a scan by entering a domain and choosing the collection tier.
+
+![New scan form with domain input and tier selection](docs/screenshots/new-scan.png)
+
 ## Quick start (recommended)
 Requirements: Docker with Docker Compose v2.24 or newer.
 

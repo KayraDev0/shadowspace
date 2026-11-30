@@ -12,6 +12,32 @@ alt alan adları, e-posta güvenliği, teknolojiler), her bulguyu sade bir dille
 adı keşfi; TLS, web, açık portlar ve ele geçirme adayları; dijital ayak izi grafiği; değişiklik
 takibi ve raporlar; isteğe bağlı Tier 2 aktif keşif. Bkz. [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## Ekran görüntüleri
+
+**Panel** — durumu, ilerlemesi ve bulgu sayılarıyla geçmiş taramaların listesi.
+
+![Tarama listesini gösteren ShadowSpace paneli](docs/screenshots/dashboard.png)
+
+**Tarama özeti** — kategori notları (A–F), önem dağılımı ve en önemli bulgular.
+
+![Kategori notları ve bulgularla tarama özeti sayfası](docs/screenshots/overview.png)
+
+**Ayak izi grafiği** — alan adları, alt alan adları, IP'ler, sertifikalar ve aralarındaki ilişkiler interaktif bir grafikte.
+
+![Alan adı varlıklarının interaktif ayak izi grafiği](docs/screenshots/graph.png)
+
+**Alt alan adları** — bulunan alt alan adları; arama, filtreler, sıralama ve CSV dışa aktarma.
+
+![Filtreli alt alan adları tablosu](docs/screenshots/subdomains.png)
+
+**Rapor** — taramanın bulgularını ve düzeltme önerilerini içeren paylaşılabilir özet.
+
+![Tarama rapor sayfası](docs/screenshots/report.png)
+
+**Yeni tarama** — alan adını girip toplama seviyesini (tier) seçerek tarama başlatma.
+
+![Alan adı girişi ve tier seçimiyle yeni tarama formu](docs/screenshots/new-scan.png)
+
 ## Hızlı başlangıç (önerilen)
 Gereksinimler: Docker ve Docker Compose v2.24 veya üzeri.
 
