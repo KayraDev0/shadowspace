@@ -4,9 +4,12 @@ Nothing leaves the machine. The fake nameservers can only be given here, in code
 application itself only asks nameservers at public addresses, and no setting changes that.
 Lives under tests/ so it is never part of the Docker image.
 
-    cd backend && uv run python -m tests.tier2_demo
+    cd backend && uv run python -m tests.tier2_demo           # print only, no database
+    cd backend && uv run python -m tests.tier2_demo --save    # also write demo scans (is_demo)
+    cd backend && uv run python -m tests.tier2_demo --clean   # delete the demo scans
 """
 
+import argparse
 import asyncio
 import uuid
 from collections import Counter
@@ -169,5 +172,60 @@ async def main() -> None:
         await http.aclose()
 
 
+async def save() -> None:
+    """Writes a Tier 1 and a Tier 2 demo scan to the development database."""
+    from app.core.db import get_engine, get_sessionmaker
+    from app.services.queue import RedisStopSignal, create_redis
+    from tests.tier2_demo_save import DEMO_DOMAIN, save_demo
+
+    settings = Settings()
+    http = HttpClient(settings)
+    redis = None
+    try:
+        redis = create_redis(settings.redis_url)
+        await redis.ping()
+    except Exception:
+        redis = None  # without Redis the Stop button cannot reach this process
+    limits = Tier2Limits(qps=80.0, max_queries=10_000, time_budget_s=300, max_permutations=500)
+
+    def announce(investigation_id: uuid.UUID, tier: int) -> None:
+        _line(f"  Tier {tier} scan: http://localhost:5173/investigations/{investigation_id}")
+
+    try:
+        _line(f"Demo scans of {DEMO_DOMAIN} against fake nameservers on 127.0.0.1 (marked DEMO)")
+        result = await save_demo(
+            get_sessionmaker(),
+            http,
+            limits,
+            announce,
+            stop_signal=RedisStopSignal(redis) if redis is not None else None,
+        )
+        _line(f"\nDone. All {result.queries} DNS queries went to 127.0.0.1.")
+        _line(f"Tier 2 scan: http://localhost:5173/investigations/{result.tier2_id}")
+        _line("Remove with: make tier2-demo-clean")
+    finally:
+        await http.aclose()
+        if redis is not None:
+            await redis.aclose()
+        await get_engine().dispose()
+
+
+async def clean() -> None:
+    from app.core.db import get_engine, get_sessionmaker
+    from tests.tier2_demo_save import clean_demo
+
+    try:
+        scans, verifications = await clean_demo(get_sessionmaker())
+    finally:
+        await get_engine().dispose()
+    _line(f"Removed {scans} demo scans and {verifications} demo verification.")
+    _line("Tier 2 audit records are append-only and were kept.")
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--save", action="store_true", help="write demo scans to the database")
+    mode.add_argument("--clean", action="store_true", help="delete the demo scans")
+    args = parser.parse_args()
+    asyncio.run(save() if args.save else clean() if args.clean else main())
