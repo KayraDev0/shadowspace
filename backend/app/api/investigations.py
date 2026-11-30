@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import (
@@ -165,6 +165,33 @@ async def stop_investigation(
         detail = {"code": "queue_unavailable", "message": "job queue is unavailable"}
         raise HTTPException(status_code=503, detail=detail) from exc
     return StopResult(status=InvestigationStatus.RUNNING)
+
+
+@router.delete(
+    "/{investigation_id}",
+    status_code=204,
+    responses={409: {"description": "the investigation is still pending or running"}},
+)
+async def delete_investigation(investigation: ExistingInvestigation, session: Session) -> None:
+    """Delete a scan with its assets, relations, findings and raw evidence.
+
+    The database cascades the delete to the scan's data. A Tier 2 audit record is
+    append-only and has no foreign key to the scan, so it stays. A pending or running scan
+    has to be stopped first: its worker would still write results.
+    """
+    deleted = await session.scalar(
+        delete(Investigation)
+        .where(
+            Investigation.id == investigation.id,
+            Investigation.status.not_in((InvestigationStatus.PENDING, InvestigationStatus.RUNNING)),
+        )
+        .returning(Investigation.id)
+    )
+    if deleted is None:
+        await session.rollback()
+        detail = {"code": "investigation_running", "message": "stop the scan before deleting it"}
+        raise HTTPException(status_code=409, detail=detail)
+    await session.commit()
 
 
 @router.get("", response_model=InvestigationList)
