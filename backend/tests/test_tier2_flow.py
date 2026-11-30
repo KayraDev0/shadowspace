@@ -160,6 +160,8 @@ async def test_whole_tier2_scan(tier2_env: Tier2Env) -> None:
     assert audit["finalized_at"] is not None
 
     report = (await tier2_env.clients[0].get(f"/api/investigations/{detail['id']}/report")).json()
+    assert "aktif keşif (Tier 2)" in report["executive"]["sentences_tr"][0]
+    assert "active discovery (Tier 2)" in report["executive"]["sentences_en"][0]
     methodology = report["scope"]["tier2"]
     assert methodology["consent_at"] and methodology["verified_at"]
     assert methodology["queries"]["total"] == queries["total"]
