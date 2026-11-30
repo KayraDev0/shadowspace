@@ -70,7 +70,15 @@ export interface paths {
         get: operations["read_investigation_api_investigations__investigation_id__get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete Investigation
+         * @description Delete a scan with its assets, relations, findings and raw evidence.
+         *
+         *     The database cascades the delete to the scan's data. A Tier 2 audit record is
+         *     append-only and has no foreign key to the scan, so it stays. A pending or running scan
+         *     has to be stopped first: its worker would still write results.
+         */
+        delete: operations["delete_investigation_api_investigations__investigation_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1750,6 +1758,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["InvestigationDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_investigation_api_investigations__investigation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                investigation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description the investigation is still pending or running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -47,6 +47,7 @@ export type ApiErrorCode =
   | Tier2ErrorCode
   | VerificationErrorCode
   | "not_running"
+  | "investigation_running"
   | "queue_unavailable";
 
 export class ApiError extends Error {
@@ -67,6 +68,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const code = typeof detail === "string" ? (detail as ApiErrorCode) : detail?.code;
     throw new ApiError(response.status, code);
   }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 
@@ -163,6 +165,8 @@ export const api = {
     request<{ status: string }>(`/investigations/${encodeURIComponent(id)}/stop`, {
       method: "POST",
     }),
+  deleteInvestigation: (id: string) =>
+    request<void>(`/investigations/${encodeURIComponent(id)}`, { method: "DELETE" }),
   listVerifications: () => request<VerificationList>("/verifications"),
   createVerification: (domain: string) =>
     request<VerificationCreated>("/verifications", json({ domain })),

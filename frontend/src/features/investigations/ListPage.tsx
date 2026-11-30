@@ -39,7 +39,7 @@ export default function ListPage() {
         />
       ) : (
         <>
-          <InvestigationTable items={data.items} />
+          <InvestigationTable items={data.items} deletable />
           {data.total > PAGE_SIZE && (
             <div className="flex items-center justify-end gap-3 text-sm text-secondary">
               {t("common.showing", { count: data.items.length, total: data.total })}

@@ -1413,6 +1413,19 @@ export const en: Translation = {
     report:
       "Demo data: this report was produced by make tier2-demo SAVE=1 for a reserved .test domain against local fake nameservers (127.0.0.1). It is not a scan of a real domain.",
   },
+  deleteScan: {
+    button: "Delete",
+    label: "Delete the scan of {{domain}}",
+    title: "Delete the scan?",
+    description: "This scan and its results will be permanently deleted: {{domain}} ({{date}}).",
+    detail:
+      "Assets, relations, findings and raw evidence are deleted. A Tier 2 audit record, if any, cannot be changed and is kept.",
+    cancel: "Cancel",
+    confirm: "Delete permanently",
+    deleting: "Deleting…",
+    running: "A running or pending scan cannot be deleted; stop it first.",
+    failed: "The scan could not be deleted.",
+  },
   reportsPage: {
     description: "Printable reports of finished scans. They can be saved as PDF.",
     open: "Open report",

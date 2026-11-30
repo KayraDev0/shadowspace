@@ -8,6 +8,7 @@ import { DemoBadge } from "@/components/shared/badges";
 import { ErrorState, PageHeader, PageSkeleton } from "@/components/shared/layout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DeleteButton } from "@/features/investigations/DeleteButton";
 import { RescanButton } from "@/features/investigations/RescanButton";
 import { CollectorList, ScanProgress } from "@/features/investigations/ScanProgress";
 import {
@@ -77,6 +78,7 @@ export default function InvestigationLayout() {
                   </Link>
                 </Button>
               )}
+              <DeleteButton investigation={data} onDeleted={() => navigate("/investigations")} />
               <RescanButton
                 changed={data.changed_limits}
                 disabled={create.isPending}

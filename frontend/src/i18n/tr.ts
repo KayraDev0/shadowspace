@@ -1405,6 +1405,19 @@ export const tr = {
     report:
       "Demo verisi: bu rapor make tier2-demo SAVE=1 ile, yerel sahte ad sunucularına (127.0.0.1) karşı ayrılmış bir .test alan adı için üretildi. Gerçek bir alan adının taraması değildir.",
   },
+  deleteScan: {
+    button: "Sil",
+    label: "{{domain}} taramasını sil",
+    title: "Taramayı sil?",
+    description: "Bu tarama ve sonuçları kalıcı olarak silinecek: {{domain}} ({{date}}).",
+    detail:
+      "Varlıklar, ilişkiler, bulgular ve ham kanıtlar silinir. Tier 2 denetim kaydı varsa değiştirilemez olduğu için saklanır.",
+    cancel: "Vazgeç",
+    confirm: "Kalıcı olarak sil",
+    deleting: "Siliniyor…",
+    running: "Çalışan veya bekleyen bir tarama silinemez; önce durdurun.",
+    failed: "Tarama silinemedi.",
+  },
   reportsPage: {
     description: "Tamamlanmış taramaların yazdırılabilir raporları. PDF olarak kaydedilebilir.",
     open: "Raporu aç",
