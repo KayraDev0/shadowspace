@@ -120,6 +120,22 @@ export function useStopInvestigation(id: string) {
   });
 }
 
+/** Deletes a finished scan; every view that could show it is refreshed. */
+export function useDeleteInvestigation() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: api.deleteInvestigation,
+    onSuccess: async (_result, id) => {
+      for (const key of ["investigation", "findings", "subdomains", "graph", "diff", "report"]) {
+        client.removeQueries({ queryKey: [key, id] });
+      }
+      void client.invalidateQueries({ queryKey: ["history"] });
+      void client.invalidateQueries({ queryKey: ["diff"] });
+      await client.invalidateQueries({ queryKey: ["investigations"] });
+    },
+  });
+}
+
 export function useVerifications() {
   return useQuery({ queryKey: ["verifications"], queryFn: api.listVerifications });
 }

@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { investigationPath } from "@/app/nav";
 import { DemoBadge, SeverityBadge, StatusBadge } from "@/components/shared/badges";
 import { DataTable } from "@/components/shared/DataTable";
+import { DeleteButton } from "@/features/investigations/DeleteButton";
 import { useLanguage } from "@/i18n";
 import type { InvestigationListItem } from "@/lib/api/types";
 import { formatDateTime } from "@/lib/format";
@@ -13,7 +14,14 @@ import { SEVERITIES, totalFindings } from "@/lib/severity";
 
 const column = createColumnHelper<InvestigationListItem>();
 
-export function InvestigationTable({ items }: { items: InvestigationListItem[] }) {
+export function InvestigationTable({
+  items,
+  deletable = false,
+}: {
+  items: InvestigationListItem[];
+  /** Adds a delete button to every row (the investigations page). */
+  deletable?: boolean;
+}) {
   const { t } = useTranslation();
   const language = useLanguage();
   const navigate = useNavigate();
@@ -62,15 +70,28 @@ export function InvestigationTable({ items }: { items: InvestigationListItem[] }
           <span className="text-secondary">{formatDateTime(info.getValue(), language)}</span>
         ),
       }),
+      ...(deletable
+        ? [
+            column.display({
+              id: "actions",
+              header: () => <span className="sr-only">{t("deleteScan.button")}</span>,
+              cell: ({ row }) => (
+                <div className="flex justify-end">
+                  <DeleteButton investigation={row.original} compact />
+                </div>
+              ),
+            }),
+          ]
+        : []),
     ],
-    [t, language],
+    [t, language, deletable],
   );
 
   return (
     <DataTable
       data={items}
       columns={columns}
-      template="minmax(10rem,2fr) 8rem minmax(12rem,3fr) 11rem"
+      template={`minmax(10rem,2fr) 8rem minmax(12rem,3fr) 11rem${deletable ? " 3rem" : ""}`}
       label={t("nav.investigations")}
       onRowClick={(item) => navigate(investigationPath(item.id))}
     />

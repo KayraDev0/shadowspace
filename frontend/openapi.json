@@ -178,6 +178,44 @@
       }
     },
     "/api/investigations/{investigation_id}": {
+      "delete": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Delete Investigation",
+        "description": "Delete a scan with its assets, relations, findings and raw evidence.\n\nThe database cascades the delete to the scan's data. A Tier 2 audit record is\nappend-only and has no foreign key to the scan, so it stays. A pending or running scan\nhas to be stopped first: its worker would still write results.",
+        "operationId": "delete_investigation_api_investigations__investigation_id__delete",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "the investigation is still pending or running"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "tags": [
           "investigations"
