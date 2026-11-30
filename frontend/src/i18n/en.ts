@@ -23,6 +23,7 @@ export const en: Translation = {
     collapse: "Collapse menu",
     expand: "Expand menu",
     sections: "Investigation sections",
+    verifiedDomains: "Verified domains",
   },
   palette: {
     open: "Search or run a command",
@@ -35,6 +36,8 @@ export const en: Translation = {
     scan: "Investigate {{domain}}",
   },
   common: {
+    durationSeconds: "{{seconds}} s",
+    durationMinutes: "{{minutes}} min {{seconds}} s",
     close: "Close",
     showMore: "Show {{total}} more",
     notListed: "{{total}} more names are not listed.",
@@ -63,7 +66,13 @@ export const en: Translation = {
     notFound: "Investigation not found",
     pageNotFound: "Page not found",
   },
-  status: { pending: "Pending", running: "Running", done: "Done", failed: "Failed" },
+  status: {
+    pending: "Pending",
+    running: "Running",
+    done: "Done",
+    failed: "Failed",
+    stopped: "Stopped",
+  },
   collectorStatus: {
     pending: "Waiting",
     running: "Running",
@@ -90,6 +99,9 @@ export const en: Translation = {
     internetdb: "Shodan InternetDB",
     asn: "ASN and hosting",
     takeover: "Takeover check",
+    dns_bruteforce: "DNS brute-force (Tier 2)",
+    permutation: "Name permutations (Tier 2)",
+    axfr: "Zone transfer attempt (AXFR, Tier 2)",
   },
   messages: {
     timeout: "The {{seconds}} second time limit was exceeded.",
@@ -134,6 +146,37 @@ export const en: Translation = {
       "Subfinder did not finish within {{seconds}} seconds; results may be incomplete.",
     verification_incomplete: "Time ran out: {{checked}} of {{total}} names could be verified.",
     subdomain_dns_failures: "Names with a failed DNS lookup: {{count}}",
+    stopped_by_user: "The scan was stopped by the user; what was collected until then is kept.",
+    tier2_query_limit: "The Tier 2 query limit was reached; the remaining names were not tried.",
+    tier2_time_budget: "The Tier 2 time budget ran out; the remaining names were not tried.",
+    tier2_not_granted: "This step did not run because the scan had no Tier 2 grant.",
+    axfr_zone_outside_scope: "Zone {{zone}} is outside the verified scope; AXFR was not attempted.",
+    tier2_recheck_record_not_found:
+      "The verification TXT record was not found at the start of the scan; the verification was revoked.",
+    tier2_recheck_query_failed:
+      "The verification TXT record could not be queried at the start of the scan.",
+    tier2_recheck_no_public_nameserver:
+      "No authoritative name server with a public IP was reachable at the start of the scan.",
+    tier2_recheck_no_nameservers:
+      "No authoritative name server was found at the start of the scan.",
+    tier2_recheck_nameserver_lookup_failed:
+      "The authoritative name servers could not be looked up at the start of the scan.",
+    tier2_not_verified: "The domain is not verified; Tier 2 did not run.",
+    tier2_expired: "The domain verification has expired; Tier 2 did not run.",
+    tier2_revoked: "The domain verification was revoked; Tier 2 did not run.",
+    tier2_pending: "The domain verification is not complete; Tier 2 did not run.",
+    tier2_no_consent: "Tier 2 did not run because no consent was given.",
+    tier2_unavailable: "Tier 2 was not available for this scan.",
+    tier2_audit_closed: "The Tier 2 audit record was already closed; the step did not run.",
+    wordlist_missing: "The wordlist file was not found.",
+    wordlist_unreadable: "The wordlist file could not be read.",
+    wordlist_empty: "The wordlist is empty.",
+    wordlist_too_large: "The wordlist exceeds the allowed size.",
+    tier2_wildcard_unknown:
+      "The wildcard DNS state of {{zone}} could not be determined; brute-force was skipped to avoid false results.",
+    no_nameservers: "No authoritative name server was found.",
+    no_public_nameserver: "No authoritative name server with a public IP was found.",
+    nameserver_lookup_failed: "The authoritative name servers could not be looked up.",
   },
   severity: { critical: "Critical", high: "High", medium: "Medium", low: "Low", info: "Info" },
   confidence: { low: "Low confidence", medium: "Medium confidence", high: "High confidence" },
@@ -187,7 +230,35 @@ export const en: Translation = {
     tier1Title: "Tier 1 · Light touch",
     tier1: "Contact comparable to an ordinary visitor, such as DNS resolution.",
     tier2Title: "Tier 2 · Active",
-    tier2: "Intensive discovery. Requires domain ownership verification and is not available yet.",
+    tier2:
+      "Active subdomain discovery with brute-force, permutations and AXFR. Requires explicit consent; depending on the settings, ownership verification too.",
+    tierLabel: "Collection tier",
+    tier0Note: "Used in every scan",
+    checking: "Checking the verification…",
+    enterDomain: "Enter the domain first to use Tier 2.",
+    verifiedUntil: "Verified · valid until {{date}}",
+    unverified: "Ownership not verified — you carry full responsibility",
+    busy: "A Tier 2 scan of this domain is already pending or running.",
+    lockedReason: {
+      tier2_not_verified:
+        "{{domain}} is not verified. Tier 2 is available only on domains with verified ownership.",
+      tier2_expired: "The verification of {{domain}} has expired. Verify it again.",
+      tier2_pending:
+        'The verification of {{domain}} is pending: add the TXT record and press "Verify".',
+      tier2_revoked: "The verification of {{domain}} was revoked. Generate a new token.",
+      generic: "Tier 2 is not available for this domain.",
+    },
+    goVerify: "Go to verification",
+    errors: {
+      tier2_already_running:
+        "A Tier 2 scan of this domain is already pending or running. Wait for it to finish or stop it.",
+      tier2_consent_required: "You must tick the consent box for a Tier 2 scan.",
+      tier2_not_verified: "The domain is not verified; Tier 2 cannot start.",
+      tier2_expired: "The domain verification has expired; Tier 2 cannot start.",
+      tier2_pending: "The domain verification is not complete; Tier 2 cannot start.",
+      tier2_revoked: "The domain verification was revoked; Tier 2 cannot start.",
+      forbidden: "This scan is not allowed (403).",
+    },
     authorized: "Only investigate domains you own or are authorized to assess.",
   },
   domainErrors: {
@@ -391,6 +462,9 @@ export const en: Translation = {
     subfinder: "Subfinder",
     dns: "DNS lookup",
     cname: "CNAME target",
+    dns_bruteforce: "brute-force",
+    permutation: "permutation",
+    axfr: "AXFR",
   },
   subdomains: {
     allConfidences: "All confidence levels",
@@ -693,6 +767,10 @@ export const en: Translation = {
   settings: {
     language: "Language",
     languageDescription: "Language of the interface and finding explanations",
+    domains: "Verified domains",
+    domainsDescription:
+      "Domains whose ownership was proven with a DNS TXT record, for Tier 2 (active discovery)",
+    manage: "Manage",
   },
   graph: {
     changeBadge: { new: "+{{count}} new", changed: "{{count}} changed" },
@@ -766,6 +844,9 @@ export const en: Translation = {
       suspicious: "Suspicious",
       private: "Private address",
       archive: "Archive",
+      dns_bruteforce: "Brute-force",
+      permutation: "Permutation",
+      axfr: "AXFR",
     },
     legend: {
       marks: "Markers",
@@ -925,6 +1006,7 @@ export const en: Translation = {
       data_missing: "The older scan lacks the data this rule needs",
       method_changed: "Name filtering changed: one scan dropped this name as noise",
       method_unknown: "Name filtering not recorded: one scan dropped this name as noise",
+      tier_changed: "Scope difference (tier changed): only Tier 2 can find this name or grade",
     },
     note: {
       new_rule: "New rule",
@@ -959,6 +1041,9 @@ export const en: Translation = {
       coverage: "Coverage",
       unset: "none",
       arrow: "{{before}} → {{after}}",
+      tierTitle: "Scope difference (tier changed)",
+      tier: 'One of the scans used Tier 2 (active discovery). Names only Tier 2 can find, and the grades that depend on them, are not counted as new or gone; they are marked "not comparable".',
+      tierValue: "Tier {{before}} → Tier {{after}}",
     },
     sourceState: {
       done: "Done",
@@ -1124,6 +1209,30 @@ export const en: Translation = {
       legalTitle: "Lawful use",
       legal:
         "Use this report only for domains you own or are authorised to assess. Findings are generated automatically and should be verified before acting on them. Keep the report confidential and do not share it with unauthorised people.",
+      active:
+        "Active (Tier 2): Runs only with explicit consent and, when the settings require it, only on domains whose ownership was proven with a DNS TXT record. Wordlist brute-force, name permutations and one AXFR attempt per name server run within query, rate and time limits.",
+      tier2: {
+        title: "Tier 2 (active discovery) details",
+        domain: "Verified domain",
+        verifiedAt: "Verified on",
+        verifiedBy: "Verifying name server",
+        consentAt: "Consent given at",
+        recheck: "Check at scan start",
+        recheckOk: "TXT record read again, valid",
+        recheckFailed: "Invalid — Tier 2 did not run",
+        notVerified: "Not verified (TIER2_REQUIRE_VERIFICATION=false) — the user is responsible",
+        skipped: "Skipped (verification not required)",
+        outcome: "Outcome",
+        methods: "Methods",
+        queries: "Queries",
+        queriesTotal: "{{total}} in total",
+        limitReached: "Limit reached: {{limit}}",
+        duration: "Duration",
+        wordlist: "Wordlist",
+        wordlistValue: "{{name}} ({{labels}} words)",
+        limits: "Limits",
+        none: "—",
+      },
     },
     source: {
       rdap: "Reads the domain's registration (registrar, dates, name servers) from RDAP/WHOIS.",
@@ -1144,8 +1253,165 @@ export const en: Translation = {
       internetdb: "Reads open ports and possible CVEs from Shodan InternetDB (passive).",
       asn: "Finds the network and hosting provider behind IP addresses.",
       takeover: "Looks for takeover risk in CNAME records pointing to third-party services.",
+      dns_bruteforce:
+        "Tries the names of a wordlist through the resolver on a verified domain (Tier 2).",
+      permutation: "Tries variations derived from the names found (Tier 2).",
+      axfr: "Attempts one zone transfer (AXFR) per authoritative name server (Tier 2).",
     },
     footer: "{{domain}} · ShadowSpace {{version}} · {{date}}",
+  },
+  tier2Dialog: {
+    title: "Confirm the Tier 2 scan",
+    description:
+      "Tier 2 sends intensive queries to the resolver and the authoritative name servers of {{domain}}. Use it only on domains you own or have written permission to test.",
+    methods: "Methods",
+    method: {
+      dns_bruteforce: "Brute-force — names from the wordlist are tried through the resolver",
+      permutation:
+        "Permutations — variations derived from the names found are tried (at most {{max}})",
+      axfr: "AXFR — one zone transfer attempt per authoritative name server",
+    },
+    queries: "Expected queries",
+    queriesValue: "~{{planned}} (at most {{max}})",
+    rate: "Rate limit",
+    rateValue: "{{qps}} queries per second",
+    duration: "Estimated duration",
+    durationValue: "~{{estimate}} (at most {{budget}})",
+    wordlist: "Wordlist",
+    wordlistValue: "{{name}} · {{labels}} words",
+    wordlistSource: { bundled: "bundled", custom: "custom (TIER2_WORDLIST)" },
+    scope: "Scope: only {{domain}} and the names below it.",
+    consent: "I confirm that I own this domain or have written permission to test it.",
+    unverifiedTitle: "The ownership of this domain is not verified",
+    unverified:
+      "Run Tier 2 only on domains you own or have written permission to test. Unauthorised active reconnaissance may be illegal in your country; you carry full legal responsibility. This consent is kept in the audit record.",
+    cancel: "Cancel",
+    confirm: "Start Tier 2 scan",
+    unavailable: "The estimate could not be loaded; try again.",
+  },
+  tier2Scan: {
+    summaryTitle: "Tier 2 (active discovery)",
+    deniedLive: "Tier 2 did not run — the scan is continuing with Tier 1",
+    deniedLiveDetail:
+      "The domain verification was checked again at the start of the scan and was no longer valid; no brute-force, permutation or AXFR queries are sent.",
+    banner: "Active scan (Tier 2)",
+    bannerDetail:
+      "Brute-force, permutation and AXFR queries for {{domain}} are being sent within the limits.",
+    stop: "Stop",
+    stopping: "Stopping…",
+    stopTitle: "Stop the scan?",
+    stopDescription:
+      "The scan stops within a few seconds. What was collected until then is kept and evaluated; a stopped scan is not used as a comparison baseline.",
+    stopCancel: "Keep running",
+    stopConfirm: "Stop",
+    stopFailed: "The scan could not be stopped.",
+    stoppedTitle: "Scan stopped — partial results",
+    stoppedDescription:
+      "The scan was stopped before it finished. The results below are what was collected until then; something not found may still exist.",
+    deniedTitle: "Tier 2 did not run — the scan continued with Tier 1",
+    deniedDescription:
+      "The domain verification was checked again at the start of the scan and was no longer valid.",
+    deniedVerify: "Check the verification",
+    summary: "Tier 2: {{total}} queries · {{duration}}",
+    unverified: "ownership not verified",
+    outcome: {
+      pending: "Pending",
+      completed: "Completed",
+      stopped: "Stopped",
+      denied: "Did not run (continued with Tier 1)",
+      failed: "Failed",
+    },
+    limitReached: { queries: "query limit", time: "time budget", stopped: "stopped by the user" },
+  },
+  verification: {
+    title: "Verified domains",
+    description:
+      "Domains whose ownership was proven with a DNS TXT record. With TIER2_REQUIRE_VERIFICATION=true, Tier 2 runs only on these and the record is read again at the start of every Tier 2 scan; when it is off (the default) verification is optional. A verification is valid for 30 days.",
+    back: "Settings",
+    add: "Add domain",
+    addTitle: "Verify a new domain",
+    domainLabel: "Domain",
+    create: "Generate token",
+    creating: "Generating…",
+    emptyTitle: "No verified domains yet",
+    emptyDescription: "To run Tier 2 scans, first add and verify a domain you own.",
+    column: {
+      domain: "Domain",
+      status: "Status",
+      verifiedAt: "Verified",
+      expiresAt: "Expires",
+      lastChecked: "Last check",
+      verifiedBy: "Verifying name server",
+      actions: "Actions",
+    },
+    status: {
+      pending: "Pending",
+      verified: "Verified",
+      expired: "Expired",
+      revoked: "Revoked",
+      failed: "Failed",
+    },
+    record: {
+      title: "TXT record to add",
+      type: "Type",
+      name: "Name (host)",
+      value: "Value",
+      warning: "Save this value now; it will not be shown again.",
+      warningDetail:
+        "The value is not stored on the server, only its hash. If you lose it, you have to generate a new token.",
+      lost: "If you lost the record value, generate a new token; the old value stops working.",
+    },
+    steps: {
+      title: "How to verify",
+      one: "Open the DNS panel of your domain's DNS provider (e.g. Cloudflare: DNS › Records › Add record; GoDaddy: My domain › DNS › Add new record).",
+      two: 'Choose TXT as the type. Paste the name above into the name field and the value above into the value field. Some panels append the domain themselves; then enter only "{{short}}" as the name.',
+      three: "Save the record. It can take a few minutes (sometimes longer) to propagate.",
+      four: 'Press "Verify". The record is read directly from the authoritative name servers.',
+      keep: "Keep the record while you use Tier 2; if you delete it, the next Tier 2 scan continues with Tier 1.",
+    },
+    verify: "Verify",
+    verifying: "Checking…",
+    verified: "{{domain}} is verified. You can now start Tier 2 scans.",
+    notYet: "Not verified yet.",
+    revoke: "Revoke",
+    revokeTitle: "Revoke the verification of {{domain}}?",
+    revokeDescription:
+      "After revoking, Tier 2 no longer runs on this domain; to use it again you have to generate a new token and verify. You can also delete the DNS record.",
+    revokeCancel: "Cancel",
+    revokeConfirm: "Revoke",
+    regenerate: "Generate new token",
+    regenerateTitle: "Generate a new token for {{domain}}?",
+    regenerateDescription:
+      "The previous token stops working. You have to replace the value of the TXT record in DNS with the new one.",
+    regenerateConfirm: "Generate new token",
+    startScan: "Start Tier 2 scan",
+    lastError: "Last error",
+    never: "—",
+    lastErrors: {
+      record_not_found:
+        "The TXT record was not found on the authoritative name servers. If you added it, wait a few minutes for it to propagate and try again; check that the name and value match exactly.",
+      query_failed: "Querying the authoritative name servers failed. Try again a little later.",
+      no_nameservers:
+        "No authoritative name server was found for this domain. Check that the domain is registered and delegated.",
+      no_public_nameserver:
+        "None of the authoritative name servers has a public IP address; verification is not possible.",
+      nameserver_lookup_failed:
+        "The authoritative name servers could not be found (DNS lookup failed). Try again a little later.",
+      revoked_by_user: "You revoked this verification.",
+    },
+    errors: {
+      verification_not_found: "There is no verification for this domain.",
+      verification_verified: "This domain is already verified.",
+      verification_expired: "The token has expired. Generate a new token.",
+      verification_revoked: "The verification was revoked. Generate a new token.",
+      generic: "The action could not be completed.",
+    },
+  },
+  demo: {
+    badge: "Demo data",
+    hint: "Produced by make tier2-demo SAVE=1 against local fake nameservers; not a real scan.",
+    report:
+      "Demo data: this report was produced by make tier2-demo SAVE=1 for a reserved .test domain against local fake nameservers (127.0.0.1). It is not a scan of a real domain.",
   },
   reportsPage: {
     description: "Printable reports of finished scans. They can be saved as PDF.",

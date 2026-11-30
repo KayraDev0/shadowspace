@@ -129,9 +129,103 @@ Sık karşılaşılan sorunlar:
 |---|---|---|
 | 0 — Pasif | Yalnızca üçüncü taraf veriler, hedefle hiçbir temas yok | ✅ Açık |
 | 1 — Hafif temas | DNS çözümleme; host başına bir TLS el sıkışması (kesilirse bir kez tekrarlanır) ve en fazla 6 HTTP isteği | ✅ Açık |
-| 2 — Aktif | DNS brute-force / permütasyon | ❌ Kapalı, alan adı sahipliği doğrulaması gerekir |
+| 2 — Aktif | DNS brute-force, permütasyon, ad sunucusu başına bir AXFR denemesi | ❌ Kapalı; tarama başına seçilir ve onaylanır (`TIER2_REQUIRE_VERIFICATION=true` ise yalnızca doğrulanmış alan adlarında) |
 
-ShadowSpace port taraması, dizin brute-force'u, crawling veya istismar (exploit) **yapmaz**.
+ShadowSpace port taraması, dizin brute-force'u, crawling veya istismar (exploit) **yapmaz**;
+Tier 2'de de yapmaz.
+
+### Tier 2 (aktif keşif)
+**Sahiplik doğrulaması varsayılan olarak isteğe bağlıdır.** `TIER2_REQUIRE_VERIFICATION=false`
+(varsayılan) iken Tier 2 her alan adında başlatılabilir: taramada yine Tier 2 seçilmeli ve onay
+kutusu işaretlenmelidir; kapsam taranan ad ve altıdır, tüm sınırlar geçerlidir, aynı kayıtlı alan
+adında aynı anda tek Tier 2 taraması çalışır, denetim kaydı ve rapor *"doğrulanmadı"* yazar.
+**Hedefle ilgili tüm yasal sorumluluk size aittir** (bkz.
+[Yasal uyarı / Yetkili kullanım](#️-yasal-uyarı--yetkili-kullanım)).
+
+`TIER2_REQUIRE_VERIFICATION=true` iken Tier 2 yalnızca aşağıdakilerin **hepsi** sağlandığında
+çalışır; API ve worker ayrı ayrı denetler:
+1. Alan adı (veya bir üst adı) *Ayarlar → Doğrulanmış alan adları* sayfasında doğrulanmıştır:
+   `_shadowspace-challenge.<alan adı>` TXT `"shadowspace-verify=<token>"` kaydını yayınlayıp
+   *Doğrula*'ya basın. Kayıt doğrudan zone'un yetkili ad sunucularından okunur (yalnızca genel
+   adresler; kesilen UDP yanıtı TCP ile tekrarlanır). Token'ın yalnızca SHA-256 özeti saklanır.
+   Bekleyen token 7 gün, doğrulama 30 gün geçerlidir.
+2. Tarama Tier 2 ile başlatılmış ve *"Bu alan adının sahibi olduğumu veya yazılı test iznim
+   olduğunu onaylıyorum"* kutusu işaretlenmiştir. `sub.example.com` doğrulaması Tier 2'ye yalnızca
+   `sub.example.com` ve altındaki adlarda izin verir.
+3. Tier 2 adımları başlamadan hemen önce TXT kaydı **yeniden** okunur. Kayıt kaldırılmışsa
+   doğrulama iptal edilir ve tarama yalnızca Tier 1 ile sürer (tarama sayfası bunu belirtir).
+4. Aynı kayıtlı alan adı için bekleyen veya çalışan başka bir Tier 2 taraması yoktur.
+
+#### Tier 2 adım adım kullanım
+> **Yasal uyarı:** Tier 2'yi yalnızca sahibi olduğunuz veya test etmek için **yazılı** izniniz
+> bulunan alan adlarında kullanın. TXT kaydı zone üzerindeki denetimi gösterir, hukuki yetki
+> değildir. Bkz. [Yasal uyarı / Yetkili kullanım](#️-yasal-uyarı--yetkili-kullanım).
+
+**Doğrulamasız (varsayılan):** *Yeni tarama* ekranında alan adını girip *Tier 2*'yi seçin (*"Sahiplik
+doğrulanmadı — tüm sorumluluk sizde"* notuyla görünür), onay penceresindeki uyarıyı okuyun, kutuyu
+işaretleyip başlatın. Aşağıdaki 5–7. adımlar geçerlidir; 1–4 ve 8. adımlar yalnızca
+`TIER2_REQUIRE_VERIFICATION=true` iken (ya da yine de doğrulama kaydı tutmak isterseniz) gerekir.
+
+1. *Ayarlar → Doğrulanmış alan adları → Yönet* sayfasını açın, alan adını girip *Alan adı ekle*'ye
+   basın.
+2. Sayfa TXT kaydını **yalnızca bir kez** gösterir: ad `_shadowspace-challenge.<alan adı>`, değer
+   `shadowspace-verify=<token>`; ikisinin de kopyala düğmesi vardır. Değeri hemen kaydedin;
+   yalnızca özeti saklandığı için kaybederseniz yeni token üretmeniz gerekir.
+3. DNS sağlayıcınızın panelinde (ör. Cloudflare: *DNS › Records › Add record*; GoDaddy: *DNS › Yeni
+   kayıt ekle*) bu ad ve değerle bir **TXT** kaydı ekleyin. Alan adını kendisi ekleyen panellerde
+   ada yalnızca `_shadowspace-challenge` yazın. Yayılma birkaç dakika sürebilir.
+4. *Doğrula*'ya basın. Başarısız olursa satırda nedeni anlaşılır biçimde yazar (kayıt henüz
+   görünmüyor, herkese açık ad sunucusu yok, …); bekleyip tekrar deneyin.
+5. *Yeni tarama* ekranında alan adını girip *Tier 2*'yi seçin. `TIER2_REQUIRE_VERIFICATION=true`
+   iken doğrulanmamış, süresi dolmuş veya iptal edilmiş alan adında seçenek kilitlidir ve doğrulama
+   sayfasına bağlantı verir.
+6. Onay penceresi yöntemleri (brute-force, permütasyon, AXFR), olası sorgu sayısını, hız sınırını
+   ve süre tahminini gösterir. Sahiplik/izin kutusu işaretlenmeden tarama başlamaz.
+7. Tarama sürerken sayfada *Aktif tarama (Tier 2)* bandı ve *Durdur* düğmesi (onay ister) görünür;
+   durdurulan tarama kısmi sonuçları korur. Tier 2 ile bulunan adlar alt alan adı tablosunda ve
+   grafikte *brute-force*, *permütasyon* veya *AXFR* rozeti taşır.
+8. Tier 2 kullandığınız sürece TXT kaydını silmeyin. Silinirse sonraki Tier 2 taraması *"Tier 2
+   çalışmadı — tarama Tier 1 ile devam edildi"* uyarısını gösterir. Doğrulama sayfasındaki *İptal
+   et* Tier 2'yi o alan adı için hemen kapatır.
+
+Tier 2'nin yaptıkları; tarama başına `TIER2_DNS_QPS` (saniyede 20 sorgu), `TIER2_MAX_QUERIES`
+(10.000) ve `TIER2_TIME_BUDGET_S` (600 sn) sınırları içinde:
+- **DNS brute-force:** `<etiket>.<alan adı>` adları için normal çözümleyici üzerinden A sorgusu.
+  Önce üç rastgele ad sorulur; zone'un wildcard yanıtıyla aynı olan yanıtlar sonuç sayılmaz.
+- **Permütasyon:** yüksek güvenli adlardan (brute-force, AXFR, sertifika kayıtları veya iki
+  bağımsız kaynak) `dev-api`, `api-dev`, `dev.api` gibi adaylar; en fazla `TIER2_MAX_PERMUTATIONS`
+  (3.000).
+- **AXFR:** her yetkili ad sunucusuna bir kez zone transferi denemesi; yalnızca zone'un tepesi
+  doğrulanan alan adının içindeyse. Zone'u veren bir ad sunucusu bulgudur (DNS-003, high).
+
+Bu yollarla bulunan adlar diğerleriyle aynı adımlardan geçer (DNS doğrulama, host seçimi, TLS/HTTP,
+alt alan adı kuralları). Tarama kendi sayfasından durdurulabilir; o ana kadar toplananlar korunur.
+Her Tier 2 taraması yalnızca eklenebilir bir denetim kaydı bırakır (doğrulama, onay zamanı,
+yeniden kontrol, yöntemler, sorgu sayıları, süre, durdurulup durdurulmadığı); kayıt tarama
+sayfasında ve raporda görünür.
+
+Brute-force sorguları zone'un ad sunucularına değil sistem çözümleyicisine gider: yanıtlar
+kullanıcıların ve sonraki adımların gördüğüyle aynıdır, zone dışına çıkan CNAME'ler izlenir ve
+DNSSEC'li zone'larda çözümleyici var olmayan birçok adı hedefe sormadan önbellekten yanıtlayabilir.
+Birkaç dakika önce oluşturulan bir ad, zone'un negatif TTL'i boyunca hâlâ "yok" görünebilir.
+
+**Kendi wordlist'iniz:** `TIER2_WORDLIST`'e satır başına bir etiket içeren bir dosya yolu verin
+(UTF-8; geçerli etiket olmayan satırlar atlanır). Docker Compose'da dosyayı backend'e ve worker'a
+bağlayın, örneğin bir `docker-compose.override.yml` ile:
+
+```yaml
+services:
+  backend:
+    volumes: ["./my-wordlist.txt:/wordlists/custom.txt:ro"]
+    environment: { TIER2_WORDLIST: /wordlists/custom.txt }
+  worker:
+    volumes: ["./my-wordlist.txt:/wordlists/custom.txt:ro"]
+    environment: { TIER2_WORDLIST: /wordlists/custom.txt }
+```
+
+Gömülü listeler imaja dahildir (`backend/app/wordlists/`, kaynak ve lisanslar için oradaki README).
+`make tier2-demo` tüm Tier 2 akışını `127.0.0.1` üzerindeki iki sahte ad sunucusuna karşı, ağa
+çıkmadan çalıştırır; bu sunucular yalnızca o betikte verilebilir, API veya `.env` ile verilemez.
 
 **Temas edilen bir host ne görür:** `http://host/`, `https://host/` ve
 `https://host/.well-known/security.txt`, her biri için en fazla üç yönlendirme adımı; kayıtlı alan
@@ -234,6 +328,7 @@ o kaynak tarama sayfasında hatasıyla birlikte listelenir.
 | Komut | Ne yapar |
 |---|---|
 | `make test` | Backend ve frontend testleri (çevrimdışı; `shadowspace_test` veritabanını ve içeriği silinen 15 numaralı Redis veritabanını kullanır) |
+| `make perf` | Süre ölçen performans testi (5.000 alt alan adı < 5 sn); süre makineye bağlı olduğu için `make test`'e dahil değildir |
 | `make worker` | Yalnızca iş worker'ını çalıştırır (`make dev` zaten başlatır) |
 | `make lint` | ruff, mypy, ESLint ve TypeScript kontrolleri |
 | `make fmt` | Kodu biçimlendirir |
@@ -281,6 +376,7 @@ Ayarlar ortam değişkenlerinden veya `.env`'den okunur; bkz. `backend/app/core/
 | `SUBDOMAIN_CACHE_TTL_S` | `86400` | Kaynak sonuçlarının önbellekte kalma süresi (0 kapatır) |
 | `SUBDOMAIN_MAX` | `10000` | Tarama başına tutulan ve doğrulanan en fazla alt alan adı |
 | `HTTP_HOST_LIMIT` | `100` | Tarama başına temas edilen en fazla host (TLS ve HTTP) |
+| `TIER2_REQUIRE_VERIFICATION` | `false` | `true`: Tier 2 yalnızca sahipliği doğrulanmış alan adlarında. `false`: doğrulama aranmaz; hedefle ilgili sorumluluk tamamen sizde |
 | `HTTP_MAX_RESPONSE_BYTES` | `5000000` | Yanıt boyutu sınırı; incelenen sayfalar burada kesilir |
 | `PROJECT_URL` | `https://github.com/KayraDev0/shadowspace` | User-Agent'ta gönderilir |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Kabul edilen `Host` başlıkları (DNS rebinding koruması) |
@@ -303,6 +399,15 @@ kullanıldıkları yerde `import()` ile yüklenir.
   verilmiş ayrı bir kullanım koşulları belgesi bulamadık. ShadowSpace'i ticari olarak
   kullanıyorsanız önce lisansı alın. Port ve CVE verileri ShadowSpace tarafından doğrulanmaz.
 - **Team Cymru IP-to-ASN** (DNS): <https://www.team-cymru.com/ip-asn-mapping>.
+
+## Gömülü wordlist'ler
+| Dosya | Kaynak | Lisans |
+|---|---|---|
+| `backend/app/wordlists/subdomains-top2000.txt` | [SecLists](https://github.com/danielmiessler/SecLists) `subdomains-top1million-5000.txt`, kırpılmış | MIT |
+| `backend/app/wordlists/permutation-words.txt` | [altdns](https://github.com/infosec-au/altdns) `words.txt` | Apache-2.0 |
+
+Lisans metinleri: `backend/app/wordlists/LICENSE-*`; ayrıca `THIRD_PARTY_NOTICES.md`. GPL lisanslı
+listeler depoya gömülmez.
 
 ## Üçüncü taraf kütüphaneler
 Tam bir liste değildir (bkz. `frontend/package.json` ve `backend/pyproject.toml`); bunlar ilişki
@@ -327,9 +432,18 @@ grafiği için eklenenlerdir ve yalnızca grafik sayfası tarafından yüklenir:
 
 ## ⚖️ Yasal uyarı / Yetkili kullanım
 ShadowSpace güvenlik araştırması, eğitim ve sahibi olduğunuz ya da açıkça yetkilendirildiğiniz alan
-adlarının değerlendirilmesi için tasarlanmıştır. Aktif (Tier 2) özellikler yalnızca sahibi olduğunuz
-veya test etmek için yazılı izniniz bulunan alan adlarında kullanılmalıdır. Geçerli yasalara ve
-kullanılan veri kaynaklarının kullanım koşullarına uymaktan yalnızca kullanıcılar sorumludur.
+adlarının değerlendirilmesi için tasarlanmıştır. Geçerli yasalara ve kullanılan veri kaynaklarının
+kullanım koşullarına uymaktan yalnızca kullanıcılar sorumludur.
+
+**Tier 2 (aktif keşif)** hedefin ad sunucularına çok sayıda DNS sorgusu ve zone transferi isteği
+gönderir. Yalnızca sahibi olduğunuz veya test etmek için **yazılı** izniniz bulunan alan adlarında
+ve o iznin kapsamı içinde kullanın. Varsayılan olarak (`TIER2_REQUIRE_VERIFICATION=false`)
+ShadowSpace Tier 2'den önce sahipliği **denetlemez**: onay kutusunu işaretlemek bu izne sahip
+olduğunuzu beyan etmektir ve sorumluluk yalnızca sizindir. Doğrulama zorunlu olsa bile DNS TXT
+kaydı zone üzerindeki denetimi yalnızca belirli bir anda gösterir, hukuki bir yetki değildir. İzinsiz aktif keşif ülkenizde suç olabilir ve hizmet sağlayıcınızın
+koşullarını ihlal edebilir. Denetim kaydını ve yazılı izninizi birlikte saklayın. Port taraması,
+dizin taraması, crawling ve istismar ShadowSpace'in parçası değildir.
+
 Bu yazılım hiçbir garanti olmaksızın "olduğu gibi" sunulmaktadır.
 
 ## Lisans

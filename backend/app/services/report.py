@@ -12,7 +12,8 @@ from app import __version__
 from app.analyzers.grading import CategoryGrade, Grade
 from app.analyzers.risk_engine import Rule
 from app.collectors.base import BaseCollector
-from app.models.enums import AssetType, Confidence, RelationType, Severity
+from app.models import Tier2Audit
+from app.models.enums import AssetType, Confidence, RelationType, Severity, Tier2Outcome
 from app.schemas.api import CategoryGradeOut, InvestigationSummary, SeverityCounts
 from app.schemas.diff import Change, DiffOut
 from app.schemas.report import (
@@ -32,7 +33,9 @@ from app.schemas.report import (
     SubdomainRow,
     TechnologyRow,
 )
+from app.schemas.verification import Tier2AuditOut
 from app.services.diff_summary import CATEGORY
+from app.services.registry import for_tier
 from app.services.scan_data import ScanData, ScanFinding
 from app.services.scan_limits import recorded_limits
 from app.services.scan_state import scan_grades, warning_codes
@@ -56,7 +59,9 @@ def build_report(
     rules: Sequence[Rule],
     collectors: Sequence[BaseCollector],
     diff: DiffOut | None = None,
+    tier2: Tier2Audit | None = None,
 ) -> ReportOut:
+    collectors = for_tier(list(collectors), scan.investigation.allowed_tier)
     by_id = {rule.id: rule for rule in rules}
     grades = scan_grades(scan.stored, scan.facts, scan.statuses, collectors)
     findings = _findings(scan.stored, by_id)
@@ -72,9 +77,10 @@ def build_report(
         scope=ReportScope(
             allowed_tier=scan.investigation.allowed_tier,
             limits=[ReportLimit(setting=k, value=v) for k, v in limits.items()],
+            tier2=Tier2AuditOut.model_validate(tier2) if tier2 is not None else None,
         ),
         grades=[CategoryGradeOut.model_validate(g) for g in grades],
-        executive=_executive(scan, findings, grades),
+        executive=_executive(scan, findings, grades, active=_tier2_ran(tier2)),
         changes=_changes(diff),
         findings=findings,
         appendix=_appendix(scan),
@@ -175,8 +181,16 @@ def _first_sentence(text: str) -> str:
     return text if end == -1 else text[: end + 1]
 
 
+def _tier2_ran(audit: Tier2Audit | None) -> bool:
+    """Tier 2 queries were sent: a denied or never started Tier 2 leaves a Tier 1 scan."""
+    return audit is not None and audit.outcome in {Tier2Outcome.COMPLETED, Tier2Outcome.STOPPED}
+
+
 def _executive(
-    scan: ScanData, findings: Sequence[ReportFinding], grades: Sequence[CategoryGrade]
+    scan: ScanData,
+    findings: Sequence[ReportFinding],
+    grades: Sequence[CategoryGrade],
+    active: bool = False,
 ) -> ExecutiveSummary:
     top = [f for f in findings if f.severity is not Severity.INFO][:3] or list(findings[:3])
     serious = sum(f.severity in {Severity.HIGH, Severity.CRITICAL} for f in findings)
@@ -184,23 +198,24 @@ def _executive(
     domain = scan.domain
     tr: list[str] = []
     en: list[str] = []
+    kind_tr = "aktif keşif (Tier 2) içeren" if active else "pasif ve hafif temaslı"
+    kind_en = "A scan with active discovery (Tier 2)" if active else "A passive, light-touch scan"
 
     if findings:
         tr.append(
-            f"{domain} için {date} tarihinde yapılan pasif ve hafif temaslı taramada "
+            f"{domain} için {date} tarihinde yapılan {kind_tr} taramada "
             f"{len(findings)} bulgu tespit edildi; bunların {serious} tanesi yüksek veya kritik "
             "önem taşıyor."
         )
         en.append(
-            f"A passive, light-touch scan of {domain} on {date} found {len(findings)} "
+            f"{kind_en} of {domain} on {date} found {len(findings)} "
             f"issue{'s' * (len(findings) != 1)}, {serious} of them high or critical."
         )
     else:
         tr.append(
-            f"{domain} için {date} tarihinde yapılan pasif ve hafif temaslı taramada "
-            "bir sorun tespit edilmedi."
+            f"{domain} için {date} tarihinde yapılan {kind_tr} taramada bir sorun tespit edilmedi."
         )
-        en.append(f"A passive, light-touch scan of {domain} on {date} found no issues.")
+        en.append(f"{kind_en} of {domain} on {date} found no issues.")
 
     graded = [(g.grade, g.category) for g in grades if g.grade is not None]
     if graded:

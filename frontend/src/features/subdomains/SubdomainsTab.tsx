@@ -5,7 +5,12 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { investigationPath } from "@/app/nav";
-import { Badge, NameConfidenceBadge, SubdomainStatusBadge } from "@/components/shared/badges";
+import {
+  Badge,
+  NameConfidenceBadge,
+  SourceBadge,
+  SubdomainStatusBadge,
+} from "@/components/shared/badges";
 import { ColumnPicker } from "@/components/shared/ColumnPicker";
 import { DataTable } from "@/components/shared/DataTable";
 import { EmptyState, ErrorState } from "@/components/shared/layout";
@@ -29,7 +34,7 @@ import { useLanguage } from "@/i18n";
 import { useFindings, useSubdomains } from "@/lib/api/hooks";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { SEVERITY_BADGE } from "@/lib/severity";
-import { sourceName } from "@/lib/sources";
+import { ACTIVE_SOURCES, sourceName } from "@/lib/sources";
 import {
   CONFIDENCES,
   confidenceWeight,
@@ -149,6 +154,18 @@ export default function SubdomainsTab() {
                 </Badge>
               </p>
             )}
+            {/* Tier 2 finds stand out even while the sources column is hidden. */}
+            {info.row.original.sources.some((item) => ACTIVE_SOURCES.has(item)) && (
+              <ul className="flex flex-wrap gap-1">
+                {info.row.original.sources
+                  .filter((item) => ACTIVE_SOURCES.has(item))
+                  .map((item) => (
+                    <li key={item}>
+                      <SourceBadge source={item} />
+                    </li>
+                  ))}
+              </ul>
+            )}
           </div>
         ),
       }),
@@ -255,7 +272,7 @@ export default function SubdomainsTab() {
           <ul className="flex flex-wrap gap-1">
             {info.row.original.sources.map((item) => (
               <li key={item}>
-                <Badge>{sourceName(item, t)}</Badge>
+                <SourceBadge source={item} />
               </li>
             ))}
           </ul>

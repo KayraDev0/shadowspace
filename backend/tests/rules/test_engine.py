@@ -63,7 +63,7 @@ def test_malformed_conditions_are_rejected(data: object) -> None:
 
 def test_shipped_rules_are_complete_and_unique() -> None:
     rules = default_rules()
-    assert len(rules) == 47
+    assert len(rules) == 48
     for rule in rules:
         assert rule.id.startswith(rule.category.upper())
 

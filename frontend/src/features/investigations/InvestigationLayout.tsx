@@ -4,11 +4,17 @@ import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router-dom";
 
 import { INVESTIGATION_NAV, investigationPath, reportPath } from "@/app/nav";
+import { DemoBadge } from "@/components/shared/badges";
 import { ErrorState, PageHeader, PageSkeleton } from "@/components/shared/layout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { RescanButton } from "@/features/investigations/RescanButton";
 import { CollectorList, ScanProgress } from "@/features/investigations/ScanProgress";
+import {
+  ScanOutcomeNotices,
+  StopButton,
+  Tier2Banner,
+} from "@/features/investigations/Tier2Notices";
 import { useLanguage } from "@/i18n";
 import { ApiError } from "@/lib/api/client";
 import { createErrorMessage } from "@/lib/api/errors";
@@ -42,9 +48,12 @@ export default function InvestigationLayout() {
   }
 
   const rescan = () =>
-    create.mutate(data.domain, {
-      onSuccess: (next) => navigate(investigationPath(next.id)),
-    });
+    create.mutate(
+      { domain: data.domain },
+      {
+        onSuccess: (next) => navigate(investigationPath(next.id)),
+      },
+    );
   const hasErrors = data.collectors.some(
     (collector) => collector.errors.length > 0 || (collector.warnings?.length ?? 0) > 0,
   );
@@ -53,9 +62,12 @@ export default function InvestigationLayout() {
     <div className="space-y-6">
       <PageHeader
         title={data.domain}
+        badge={data.is_demo && <DemoBadge />}
         description={`${t("scan.startedAt")}: ${formatDateTime(data.created_at, language)}`}
         actions={
-          !isActive(data.status) && (
+          isActive(data.status) ? (
+            <StopButton id={data.id} />
+          ) : (
             <div className="flex flex-wrap items-center gap-2">
               {data.status === "done" && (
                 <Button variant="outline" asChild>
@@ -78,6 +90,10 @@ export default function InvestigationLayout() {
         <p role="alert" className="text-sm text-severity-critical">
           {createErrorMessage(create.error)}
         </p>
+      )}
+
+      {isActive(data.status) && data.tier2 && (
+        <Tier2Banner domain={data.domain} audit={data.tier2} />
       )}
 
       {isActive(data.status) ? (
@@ -112,6 +128,7 @@ export default function InvestigationLayout() {
               </NavLink>
             ))}
           </nav>
+          <ScanOutcomeNotices investigation={data} />
           {hasErrors && (
             <details className="rounded-lg border bg-surface px-4 py-3 text-sm">
               <summary className="cursor-pointer text-severity-medium">

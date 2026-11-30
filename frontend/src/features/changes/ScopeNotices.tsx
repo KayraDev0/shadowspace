@@ -52,8 +52,32 @@ export function MethodNotice({ known, changed }: { known: boolean; changed: stri
   );
 }
 
+/** The allowed tier is a limit too, but a change in it gets a notice of its own. */
+const TIER_SETTING = "ALLOWED_TIER";
+
 const hasScopeRows = (scope: DiffOut["scope"]) =>
-  scope.limits.length + scope.coverage.length + scope.sources.length > 0;
+  scope.limits.filter((limit) => limit.setting !== TIER_SETTING).length +
+    scope.coverage.length +
+    scope.sources.length >
+  0;
+
+/** One scan used Tier 2: names only it can find are "not comparable", not new or gone. */
+export function TierNotice({ scope }: { scope: DiffOut["scope"] }) {
+  const { t } = useTranslation();
+  const tier = scope.limits.find((limit) => limit.setting === TIER_SETTING);
+  if (!tier) return null;
+  return (
+    <Notice title={t("changes.scope.tierTitle")} tone="warning">
+      <p>{t("changes.scope.tier")}</p>
+      <p className="font-mono text-xs text-foreground">
+        {t("changes.scope.tierValue", {
+          before: String(tier.base ?? 1),
+          after: String(tier.head ?? 1),
+        })}
+      </p>
+    </Notice>
+  );
+}
 
 /** Scope and matching caveats shown above everything else. */
 export function ScopeNotices({ diff }: { diff: DiffOut }) {
@@ -68,18 +92,21 @@ export function ScopeNotices({ diff }: { diff: DiffOut }) {
 
   return (
     <div className="space-y-3">
+      <TierNotice scope={scope} />
       {hasScopeRows(scope) && (
         <Notice title={t("changes.scope.title")} tone="warning">
           <p>{t("changes.scope.description")}</p>
           <dl className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
-            {scope.limits.map((limit) => (
-              <div key={limit.setting} className="contents">
-                <dt className="font-mono text-foreground">{limit.setting}</dt>
-                <dd className="font-mono">
-                  {arrow(String(limit.base ?? unset), String(limit.head ?? unset))}
-                </dd>
-              </div>
-            ))}
+            {scope.limits
+              .filter((limit) => limit.setting !== TIER_SETTING)
+              .map((limit) => (
+                <div key={limit.setting} className="contents">
+                  <dt className="font-mono text-foreground">{limit.setting}</dt>
+                  <dd className="font-mono">
+                    {arrow(String(limit.base ?? unset), String(limit.head ?? unset))}
+                  </dd>
+                </div>
+              ))}
             {scope.sources.map((source) => (
               <div key={source.collector} className="contents">
                 <dt className="text-foreground">

@@ -2,6 +2,7 @@
 
 import time
 
+import pytest
 import structlog
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -42,6 +43,7 @@ def zone() -> Zone:
     return records
 
 
+@pytest.mark.perf
 async def test_five_thousand_subdomains(
     db_sessions: async_sessionmaker[AsyncSession], make_context: ContextFactory
 ) -> None:

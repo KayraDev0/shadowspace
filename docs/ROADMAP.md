@@ -100,7 +100,14 @@
   "Değişiklikleri göster", `/investigations/:id/report` (açık tema, A4) ve Raporlar listesi;
   isteğe bağlı `make report-check` (headless Chromium ile PDF)
 
-## Aşama 6 — Sahiplik Doğrulama + Tier 2 (opsiyonel)
+## Aşama 6 — Sahiplik Doğrulama + Tier 2 (opsiyonel)  ✅ Tamamlandı (2026-11-30)
 - Başlamadan: [PHASE6-NOTES.md](PHASE6-NOTES.md)
 - DNS TXT doğrulaması
 - DNS brute-force / permütasyon (varsayılan kapalı, rate limitli)
+- AXFR denemesi (ad sunucusu başına bir kez) ve DNS-003 kuralı
+- Her Tier 2 taramasında TXT kaydı yeniden okunur; yalnızca eklenebilir denetim kaydı; taramayı durdurma
+- Backend notları ve API sözleşmesi: [PHASE6-UI-NOTES.md](PHASE6-UI-NOTES.md)
+- Arayüz: Ayarlar › Doğrulanmış alan adları, yeni taramada tier seçici + Tier 2 onay penceresi,
+  "Aktif tarama (Tier 2)" bandı ve Durdur, kaynak rozetleri (brute-force / permütasyon / AXFR),
+  fark ekranında "kapsam farkı (tier değişti)", rapor metodolojisinde Tier 2 bilgileri
+- Duvar saati performans testi `perf` işaretiyle varsayılan testlerden ayrıldı (`make perf`)

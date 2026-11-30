@@ -5,7 +5,7 @@ Two kinds of edges:
   the dependent is skipped too.
 * `after`: ordering only. The collector starts once the other finished, however it ended.
 
-A collector with `consumes_discoveries` is `after` every discovery source.
+A collector with `consumes_discoveries` is `after` every other discovery source.
 """
 
 import asyncio
@@ -40,7 +40,8 @@ def build_graph(collectors: Sequence[BaseCollector]) -> dict[str, tuple[str, ...
         # An `after` name that is not registered has nothing to order against.
         soft = [name for name in collector.after if name in names]
         if collector.consumes_discoveries:
-            soft += sources
+            # A consumer that is also a source (permutations) waits for all the others.
+            soft += [name for name in sources if name != collector.name]
         graph[collector.name] = tuple(dict.fromkeys([*collector.depends_on, *soft]))
     try:
         TopologicalSorter(graph).prepare()

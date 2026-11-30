@@ -9,6 +9,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
 _BACKEND_DIR = Path(__file__).resolve().parents[2]
+# Upper bound of TIER2_TIME_BUDGET_S; the runner's and the worker's timeouts include it.
+TIER2_MAX_TIME_BUDGET_S = 1800.0
 
 
 class Settings(BaseSettings):
@@ -58,6 +60,21 @@ class Settings(BaseSettings):
     # Most names kept and verified per investigation.
     subdomain_max: int = 10_000
 
+    # Tier 2 (active discovery), only in scans that ask for it with the consent box ticked.
+    # True: only on domains whose ownership was verified (DNS TXT, re-read at scan start).
+    # False (default): no verification; the user alone is responsible for the target.
+    tier2_require_verification: bool = False
+    # Queries per second over all Tier 2 DNS traffic of one scan, on top of DNS_CONCURRENCY.
+    tier2_dns_qps: float = 20.0
+    # Most Tier 2 queries (brute-force, permutations, wildcard probes, zone transfers).
+    tier2_max_queries: int = 10_000
+    # Wall-clock budget of all Tier 2 collectors of one scan together.
+    tier2_time_budget_s: float = 600.0
+    # Most permutation candidates generated per scan.
+    tier2_max_permutations: int = 3_000
+    # Own brute-force wordlist (one label per line); the bundled list when empty.
+    tier2_wordlist: Path | None = None
+
     # Host header allow-list (comma separated); protects the unauthenticated local API
     # against DNS rebinding.
     allowed_hosts: str = "localhost,127.0.0.1"
@@ -68,6 +85,32 @@ class Settings(BaseSettings):
         if not value.startswith("https://") or not value.isascii() or not value.isprintable():
             raise ValueError("project_url must be a printable https:// URL")
         return value
+
+    @field_validator("tier2_dns_qps", "tier2_time_budget_s")
+    @classmethod
+    def _positive(cls, value: float) -> float:
+        if value <= 0:
+            raise ValueError("must be positive")
+        return value
+
+    @field_validator("tier2_time_budget_s")
+    @classmethod
+    def _bounded_budget(cls, value: float) -> float:
+        if value > TIER2_MAX_TIME_BUDGET_S:
+            raise ValueError(f"must be at most {TIER2_MAX_TIME_BUDGET_S:g}")
+        return value
+
+    @field_validator("tier2_max_queries", "tier2_max_permutations")
+    @classmethod
+    def _non_negative(cls, value: int) -> int:
+        if value < 0:
+            raise ValueError("must not be negative")
+        return value
+
+    @field_validator("tier2_wordlist", mode="before")
+    @classmethod
+    def _empty_wordlist(cls, value: object) -> object:
+        return None if value == "" else value
 
     @field_validator("database_url", "test_database_url")
     @classmethod

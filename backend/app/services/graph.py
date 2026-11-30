@@ -456,6 +456,9 @@ class _Builder:
             badges.append("private")
         if confidence is Confidence.LOW:
             badges.append("archive")
+        sources = attributes.get("sources")
+        if isinstance(sources, list):
+            badges += [source for source in ACTIVE_SOURCES if source in sources]
         label = asset.value
         if kind is NodeKind.TXT and len(label) > TXT_LABEL_MAX:
             label = f"{label[: TXT_LABEL_MAX - 1]}…"
@@ -651,6 +654,9 @@ def build_graph(data: GraphInput, options: GraphOptions | None = None) -> GraphO
 
 # Loading
 
+# Tier 2 discovery methods, shown as badges so actively found names stand out.
+ACTIVE_SOURCES = ("dns_bruteforce", "permutation", "axfr")
+
 # Graph key -> path in `attributes`; full attributes can be large (CVE lists, page details).
 _SLIM: dict[str, tuple[str, ...]] = {
     key: (key,)
@@ -673,6 +679,7 @@ _SLIM: dict[str, tuple[str, ...]] = {
         "issuer_cn",
         "issuer_org",
         "not_after",
+        "sources",
     )
 } | {
     "http": ("http", "status"),

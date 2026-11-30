@@ -3,6 +3,7 @@ from typing import Any
 
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 
 from app.api.deps import (
     AppSettings,
@@ -15,9 +16,10 @@ from app.api.deps import (
 )
 from app.api.progress import collector_states
 from app.api.queries import count, severity_counts
+from app.core.tiers import Tier
 from app.core.validation import DomainValidationError, validate_domain
 from app.models import Asset, Finding, Investigation
-from app.models.enums import InvestigationStatus
+from app.models.enums import InvestigationStatus, Tier2Outcome
 from app.schemas.api import (
     CategoryGradeOut,
     ChangedLimitOut,
@@ -28,15 +30,19 @@ from app.schemas.api import (
     InvestigationListItem,
     InvestigationSummary,
     SeverityCounts,
+    StopResult,
 )
+from app.schemas.verification import Tier2AuditOut
+from app.services import tier2_audit, verification
+from app.services.context import tier2_limits_from
 from app.services.investigation_runner import initial_collector_status
 from app.services.queue import QueueUnavailableError
+from app.services.registry import for_tier
 from app.services.scan_limits import changed_limits
 from app.services.scan_state import graded_facts, load_raw_facts, scan_grades
 
 router = APIRouter(prefix="/api/investigations", tags=["investigations"])
 
-# Light touch is the maximum until domain ownership verification exists (phase 6).
 DEFAULT_TIER = 1
 _MAX_LISTED_NAMES = 100
 
@@ -45,24 +51,64 @@ _MAX_LISTED_NAMES = 100
     "",
     status_code=202,
     response_model=InvestigationSummary,
-    responses={422: {"model": DomainRejected}, 503: {"description": "job queue unavailable"}},
+    responses={
+        403: {"description": "Tier 2 not allowed for this domain"},
+        409: {"description": "a Tier 2 scan of this domain is already pending or running"},
+        422: {"model": DomainRejected},
+        503: {"description": "job queue unavailable"},
+    },
 )
 async def create_investigation(
-    body: InvestigationCreate, session: Session, queue: Queue, collectors: Collectors
+    body: InvestigationCreate,
+    session: Session,
+    queue: Queue,
+    collectors: Collectors,
+    settings: AppSettings,
 ) -> Investigation:
     try:
         target = validate_domain(body.domain)
     except DomainValidationError as exc:
         detail = {"code": exc.code.value, "message": "invalid domain"}
         raise HTTPException(status_code=422, detail=detail) from exc
+    tier = body.allowed_tier
+    if tier >= Tier.ACTIVE:
+        # The UI is not trusted: consent (and verification, when required) is checked
+        # here, and the TXT record once more when the scan starts.
+        if not body.tier2_consent:
+            raise _forbidden("tier2_consent_required")
+        if settings.tier2_require_verification:
+            found = await verification.eligibility(session, target)
+            if not found.eligible:
+                raise _forbidden(found.reason or "tier2_not_verified")
     investigation = Investigation(
         domain=target.fqdn,
         registrable_domain=target.registrable_domain,
-        allowed_tier=DEFAULT_TIER,
-        collector_status=initial_collector_status(collectors),
+        allowed_tier=tier,
+        collector_status=initial_collector_status(for_tier(collectors, tier)),
     )
     session.add(investigation)
-    await session.commit()
+    try:
+        await session.flush()
+        if tier >= Tier.ACTIVE:
+            session.add(
+                tier2_audit.new_record(
+                    investigation.id,
+                    target.fqdn,
+                    datetime.now(UTC),
+                    {
+                        **tier2_limits_from(settings).as_dict(),
+                        "tier2_require_verification": settings.tier2_require_verification,
+                    },
+                )
+            )
+        await session.commit()
+    except IntegrityError as exc:
+        await session.rollback()
+        detail = {
+            "code": "tier2_already_running",
+            "message": "a Tier 2 scan of this domain is already pending or running",
+        }
+        raise HTTPException(status_code=409, detail=detail) from exc
     await session.refresh(investigation)
     # Do not hold a database transaction open while talking to the queue.
     await session.close()
@@ -78,6 +124,47 @@ async def create_investigation(
         detail = {"code": "queue_unavailable", "message": "job queue is unavailable"}
         raise HTTPException(status_code=503, detail=detail) from exc
     return investigation
+
+
+def _forbidden(code: str) -> HTTPException:
+    return HTTPException(status_code=403, detail={"code": code, "message": code})
+
+
+@router.post(
+    "/{investigation_id}/stop",
+    status_code=202,
+    response_model=StopResult,
+    responses={409: {"description": "the investigation is not running"}},
+)
+async def stop_investigation(
+    investigation: ExistingInvestigation, session: Session, queue: Queue
+) -> StopResult:
+    """Stop a scan; whatever it collected until then is kept and evaluated."""
+    if investigation.status is InvestigationStatus.PENDING:
+        # Not started yet: the runner only claims pending investigations.
+        stopped = await session.scalar(
+            update(Investigation)
+            .where(
+                Investigation.id == investigation.id,
+                Investigation.status == InvestigationStatus.PENDING,
+            )
+            .values(status=InvestigationStatus.STOPPED, finished_at=datetime.now(UTC))
+            .returning(Investigation.id)
+        )
+        await session.commit()
+        if stopped is not None:
+            await tier2_audit.seal(session, investigation.id, Tier2Outcome.STOPPED, stopped=True)
+            return StopResult(status=InvestigationStatus.STOPPED)
+        await session.refresh(investigation)
+    if investigation.status is not InvestigationStatus.RUNNING:
+        detail = {"code": "not_running", "message": "the investigation is not running"}
+        raise HTTPException(status_code=409, detail=detail)
+    try:
+        await queue.request_stop(investigation.id)
+    except QueueUnavailableError as exc:
+        detail = {"code": "queue_unavailable", "message": "job queue is unavailable"}
+        raise HTTPException(status_code=503, detail=detail) from exc
+    return StopResult(status=InvestigationStatus.RUNNING)
 
 
 @router.get("", response_model=InvestigationList)
@@ -132,7 +219,8 @@ async def read_investigation(
     facts = graded_facts(raw, investigation.collector_status)
 
     grades: list[CategoryGradeOut] = []
-    if investigation.status is InvestigationStatus.DONE:
+    # A stopped scan is graded on what it collected; its categories show missing data.
+    if investigation.status in (InvestigationStatus.DONE, InvestigationStatus.STOPPED):
         findings = (
             await session.scalars(
                 select(Finding).where(Finding.investigation_id == investigation.id)
@@ -149,6 +237,7 @@ async def read_investigation(
         for name, data in facts.items()
     }
     counts = await severity_counts(session, [investigation.id])
+    audit = await tier2_audit.load(session, investigation.id)
     return InvestigationDetail(
         **InvestigationSummary.model_validate(investigation).model_dump(),
         collectors=collector_states(investigation, collectors),
@@ -160,6 +249,7 @@ async def read_investigation(
             ChangedLimitOut.model_validate(item)
             for item in changed_limits(facts, investigation.collector_status, settings)
         ],
+        tier2=Tier2AuditOut.model_validate(audit) if audit is not None else None,
     )
 
 

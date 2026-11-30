@@ -5,11 +5,12 @@ Executed by the ARQ worker (`app/worker.py`).
 
 import asyncio
 import copy
+import time
 import uuid
 from collections.abc import Sequence
 from dataclasses import replace
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Protocol
 
 import structlog
 from sqlalchemy import update
@@ -28,10 +29,16 @@ from app.collectors.base import (
     run_collector,
 )
 from app.collectors.dag import build_graph, run_dag
+from app.core.tier2 import Tier2Budget, Tier2Dns, Tier2Session
+from app.core.tiers import Tier
 from app.core.validation import DomainTarget, validate_domain
+from app.core.wordlists import WordlistError, bruteforce_wordlist, permutation_words
 from app.models import Asset, Finding, Investigation, RawEvidence, Relation
-from app.models.enums import AssetType, InvestigationStatus
+from app.models.enums import AssetType, InvestigationStatus, Tier2Outcome
+from app.services import tier2_audit
 from app.services.context import ContextFactory
+from app.services.registry import for_tier
+from app.services.verification import Recheck, recheck_for_scan, unverified_grant
 
 log = structlog.get_logger()
 
@@ -39,8 +46,13 @@ AssetKey = tuple[str, str]
 # Collection ends here; the rest is analysis and persistence.
 _COLLECTION_PROGRESS = 90
 _BATCH_SIZE = 1000
-# Upper bound for a whole investigation.
+# Upper bound for a whole investigation; Tier 2 scans get their time budget on top.
 RUN_TIMEOUT_S = 15 * 60
+_STOP_POLL_S = 0.5
+
+
+class StopSignal(Protocol):
+    async def requested(self, investigation_id: uuid.UUID) -> bool: ...
 
 
 def sanitize(value: Any) -> Any:
@@ -81,10 +93,15 @@ def _status_entry(
 class _ProgressTracker:
     """Writes collector states, counters and the percentage to the investigation row."""
 
-    def __init__(self, runner: "InvestigationRunner", investigation_id: uuid.UUID) -> None:
+    def __init__(
+        self,
+        runner: "InvestigationRunner",
+        investigation_id: uuid.UUID,
+        collectors: Sequence[BaseCollector],
+    ) -> None:
         self._runner = runner
         self._id = investigation_id
-        self._collectors = runner.collectors
+        self._collectors = list(collectors)
         self._states = initial_collector_status(self._collectors)
         # Finished share of each collector, 0..1.
         self._done = {c.name: 0.0 for c in self._collectors}
@@ -150,19 +167,21 @@ class InvestigationRunner:
         collectors: Sequence[BaseCollector],
         context_factory: ContextFactory,
         concurrency: int = 8,
+        stop_signal: StopSignal | None = None,
     ) -> None:
         self.sessions = sessions
         self.collectors = list(collectors)
         # Fail at start-up, not during the first investigation.
         build_graph(self.collectors)
+        build_graph(for_tier(self.collectors, Tier.LIGHT))
+        self._stop_signal = stop_signal
         self._context_factory = context_factory
         # Shared by every investigation handled by this process.
         self._semaphore = asyncio.Semaphore(concurrency)
 
     async def run(self, investigation_id: uuid.UUID) -> None:
         try:
-            async with asyncio.timeout(RUN_TIMEOUT_S):
-                await self._run(investigation_id)
+            await self._run(investigation_id)
         except Exception:
             log.exception("investigation_failed", investigation_id=str(investigation_id))
             await self._update(
@@ -170,6 +189,7 @@ class InvestigationRunner:
                 status=InvestigationStatus.FAILED,
                 finished_at=datetime.now(UTC),
             )
+            await tier2_audit.finalize(self.sessions, investigation_id, Tier2Outcome.FAILED)
 
     async def _run(self, investigation_id: uuid.UUID) -> None:
         async with self.sessions() as session:
@@ -189,23 +209,145 @@ class InvestigationRunner:
         if claimed is None:
             return
 
+        collectors = for_tier(self.collectors, claimed.allowed_tier)
         ctx = self._context_factory(validate_domain(claimed.domain), claimed.allowed_tier)
-        runs = await self._collect(investigation_id, ctx)
-        await self._persist(investigation_id, ctx, runs)
+        timeout: float = RUN_TIMEOUT_S
+        if claimed.allowed_tier >= Tier.ACTIVE:
+            ctx = await self._prepare_tier2(investigation_id, ctx)
+            timeout += ctx.tier2_limits.time_budget_s
+        watcher = asyncio.create_task(self._watch_stop(investigation_id, ctx))
+        spans: dict[str, tuple[float, float]] = {}
+        try:
+            async with asyncio.timeout(timeout):
+                runs = await self._collect(investigation_id, ctx, collectors, spans)
+        finally:
+            watcher.cancel()
+        await self._persist(investigation_id, ctx, runs, collectors)
+        if ctx.tier2 is not None:
+            await self._finalize_tier2(investigation_id, ctx, runs, spans)
+
+    async def _prepare_tier2(
+        self, investigation_id: uuid.UUID, ctx: InvestigationContext
+    ) -> InvestigationContext:
+        """Re-read the TXT record (when verification is required); then a Tier 2 session."""
+        async with self.sessions() as session:
+            audit = await tier2_audit.load(session, investigation_id)
+            if audit is None or audit.finalized_at is not None or ctx.nameservers is None:
+                refused = "tier2_unavailable"
+                if audit is None:
+                    refused = "tier2_no_consent"
+                elif audit.finalized_at is not None:
+                    refused = "tier2_audit_closed"
+                return replace(ctx, tier2_denied=refused)
+            if ctx.tier2_require_verification:
+                recheck = await recheck_for_scan(
+                    session, ctx.nameservers, ctx.target, audit.consent_at
+                )
+                tier2_audit.apply_recheck(audit, recheck)
+            else:
+                # TIER2_REQUIRE_VERIFICATION=false: the user's consent alone; nothing to re-read.
+                grant = unverified_grant(ctx.target, audit.consent_at)
+                recheck = Recheck(grant, None, grant.checked_at)
+            denied: str | None = recheck.error
+            wordlists = None
+            if recheck.grant is not None:
+                try:
+                    wordlists = (bruteforce_wordlist(ctx.tier2_wordlist), permutation_words())
+                except WordlistError as exc:
+                    denied = exc.code
+            if recheck.grant is None or wordlists is None:
+                audit.outcome = Tier2Outcome.DENIED
+                audit.recheck_error = denied
+                audit.finalized_at = datetime.now(UTC)
+            await session.commit()
+        if recheck.grant is None or wordlists is None:
+            log.warning("tier2_denied", investigation_id=str(investigation_id), reason=denied)
+            return replace(ctx, tier2_denied=denied or "tier2_not_verified")
+        budget = Tier2Budget(ctx.tier2_limits, ctx.stop)
+        tier2 = Tier2Session(
+            grant=recheck.grant,
+            budget=budget,
+            dns=Tier2Dns(ctx.dns, budget),
+            locator=ctx.nameservers,
+            wordlist=wordlists[0],
+            permutation_words=wordlists[1],
+        )
+        return replace(ctx, tier2=tier2)
+
+    async def _finalize_tier2(
+        self,
+        investigation_id: uuid.UUID,
+        ctx: InvestigationContext,
+        runs: list[CollectorRun],
+        spans: dict[str, tuple[float, float]],
+    ) -> None:
+        assert ctx.tier2 is not None
+        budget = ctx.tier2.budget
+        tier2_runs = [r for r in runs if r.name in spans]
+        duration_ms = (
+            round((max(e for _, e in spans.values()) - min(s for s, _ in spans.values())) * 1000)
+            if spans
+            else 0
+        )
+        await tier2_audit.finalize(
+            self.sessions,
+            investigation_id,
+            Tier2Outcome.STOPPED if ctx.stop.is_set() else Tier2Outcome.COMPLETED,
+            methods=[r.name for r in tier2_runs if r.status is RunStatus.DONE],
+            queries={
+                **dict(budget.counts),
+                "total": budget.total,
+                "verified": ctx.tier2.grant.verified,
+                "limit_reached": budget.exhausted.value if budget.exhausted else None,
+                "collectors": {r.name: r.status.value for r in tier2_runs},
+                "wordlist": {
+                    "name": ctx.tier2.wordlist.name,
+                    "source": ctx.tier2.wordlist.source,
+                    "sha256": ctx.tier2.wordlist.sha256,
+                    "labels": len(ctx.tier2.wordlist.labels),
+                },
+            },
+            limits={
+                **ctx.tier2_limits.as_dict(),
+                "tier2_require_verification": ctx.tier2_require_verification,
+            },
+            duration_ms=duration_ms,
+            stopped=ctx.stop.is_set(),
+        )
+
+    async def _watch_stop(self, investigation_id: uuid.UUID, ctx: InvestigationContext) -> None:
+        if self._stop_signal is None:
+            return
+        while not ctx.stop.is_set():
+            try:
+                if await self._stop_signal.requested(investigation_id):
+                    log.info("investigation_stop_requested", investigation_id=str(investigation_id))
+                    ctx.stop.set()
+                    return
+            except Exception:  # a flaky signal must not end the scan
+                log.warning("stop_signal_unavailable", investigation_id=str(investigation_id))
+            await asyncio.sleep(_STOP_POLL_S)
 
     async def _collect(
-        self, investigation_id: uuid.UUID, ctx: InvestigationContext
+        self,
+        investigation_id: uuid.UUID,
+        ctx: InvestigationContext,
+        collectors: Sequence[BaseCollector],
+        spans: dict[str, tuple[float, float]],
     ) -> list[CollectorRun]:
-        tracker = _ProgressTracker(self, investigation_id)
+        tracker = _ProgressTracker(self, investigation_id, collectors)
         await tracker.save()
 
         async def execute(collector: BaseCollector) -> CollectorRun:
             # The semaphore is taken after the dependencies, so waiting never blocks.
             async with self._semaphore:
                 await tracker.started(collector)
+                started = time.perf_counter()
                 run = await run_collector(
                     collector, replace(ctx, report=tracker.reporter(collector))
                 )
+                if collector.tier >= Tier.ACTIVE and ctx.tier2 is not None:
+                    spans[collector.name] = (started, time.perf_counter())
             await finish(collector, run)
             return run
 
@@ -226,7 +368,7 @@ class InvestigationRunner:
                 duration_ms=run.duration_ms,
             )
 
-        return await run_dag(self.collectors, execute, results=ctx.results, on_skip=finish)
+        return await run_dag(collectors, execute, results=ctx.results, on_skip=finish)
 
     async def _update(self, investigation_id: uuid.UUID, **values: Any) -> None:
         async with self.sessions() as session:
@@ -236,11 +378,15 @@ class InvestigationRunner:
             await session.commit()
 
     async def _persist(
-        self, investigation_id: uuid.UUID, ctx: InvestigationContext, runs: list[CollectorRun]
+        self,
+        investigation_id: uuid.UUID,
+        ctx: InvestigationContext,
+        runs: list[CollectorRun],
+        collectors: Sequence[BaseCollector],
     ) -> None:
-        namespaces = {c.name: c.namespace for c in self.collectors}
+        namespaces = {c.name: c.namespace for c in collectors}
         facts = {namespaces[r.name]: sanitize(r.result.raw) for r in runs}
-        sources = {c.name for c in self.collectors if c.provides_discoveries}
+        sources = {c.name for c in collectors if c.provides_discoveries}
         assets, ids = _merge_assets(investigation_id, ctx, runs, sources)
         relations = _merge_relations(investigation_id, ids, runs)
         evidence = [
@@ -257,6 +403,9 @@ class InvestigationRunner:
             for match in evaluate(with_https_offer(facts))
         ]
         succeeded = any(run.status is RunStatus.DONE for run in runs)
+        status = InvestigationStatus.DONE if succeeded else InvestigationStatus.FAILED
+        if ctx.stop.is_set():
+            status = InvestigationStatus.STOPPED
 
         async with self.sessions() as session:
             for model, rows in (
@@ -272,7 +421,7 @@ class InvestigationRunner:
                 update(Investigation)
                 .where(Investigation.id == investigation_id)
                 .values(
-                    status=InvestigationStatus.DONE if succeeded else InvestigationStatus.FAILED,
+                    status=status,
                     progress=100,
                     finished_at=datetime.now(UTC),
                 )

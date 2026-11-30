@@ -12,6 +12,10 @@ import type {
   InvestigationSummary,
   Report,
   Severity,
+  Tier2Eligibility,
+  Verification,
+  VerificationCreated,
+  VerificationList,
 } from "./types";
 
 export type DiffErrorCode =
@@ -22,7 +26,28 @@ export type DiffErrorCode =
   | "investigation_not_finished"
   | "base_not_finished";
 
-export type ApiErrorCode = DomainErrorCode | DiffErrorCode | "queue_unavailable";
+/** Why a Tier 2 scan may not start (403) or is refused (409). */
+export type Tier2ErrorCode =
+  | "tier2_consent_required"
+  | "tier2_not_verified"
+  | "tier2_expired"
+  | "tier2_pending"
+  | "tier2_revoked"
+  | "tier2_already_running";
+
+export type VerificationErrorCode =
+  | "verification_not_found"
+  | "verification_verified"
+  | "verification_expired"
+  | "verification_revoked";
+
+export type ApiErrorCode =
+  | DomainErrorCode
+  | DiffErrorCode
+  | Tier2ErrorCode
+  | VerificationErrorCode
+  | "not_running"
+  | "queue_unavailable";
 
 export class ApiError extends Error {
   constructor(
@@ -90,6 +115,21 @@ export interface DiffParams {
   lowConfidence?: boolean;
 }
 
+export interface CreateInvestigation {
+  domain: string;
+  /** Tier 2 also needs a verified domain and the user's consent; the API checks both again. */
+  tier?: 1 | 2;
+  consent?: boolean;
+}
+
+const json = (body: unknown): RequestInit => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+const domainPath = (domain: string) => `/verifications/${encodeURIComponent(domain)}`;
+
 export const api = {
   getDiff: (id: string, { base, mode, lowConfidence }: DiffParams) => {
     const query = new URLSearchParams();
@@ -114,12 +154,24 @@ export const api = {
     return request<Graph>(`/investigations/${encodeURIComponent(id)}/graph?${query}`);
   },
   listSubdomains: (id: string) => listAllAssets(id, "subdomain"),
-  createInvestigation: (domain: string) =>
-    request<InvestigationSummary>("/investigations", {
+  createInvestigation: ({ domain, tier = 1, consent = false }: CreateInvestigation) =>
+    request<InvestigationSummary>(
+      "/investigations",
+      json({ domain, allowed_tier: tier, tier2_consent: tier === 2 && consent }),
+    ),
+  stopInvestigation: (id: string) =>
+    request<{ status: string }>(`/investigations/${encodeURIComponent(id)}/stop`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ domain }),
     }),
+  listVerifications: () => request<VerificationList>("/verifications"),
+  createVerification: (domain: string) =>
+    request<VerificationCreated>("/verifications", json({ domain })),
+  verifyDomain: (domain: string) =>
+    request<Verification>(`${domainPath(domain)}/verify`, { method: "POST" }),
+  revokeVerification: (domain: string) =>
+    request<Verification>(`${domainPath(domain)}/revoke`, { method: "POST" }),
+  getEligibility: (domain: string) =>
+    request<Tier2Eligibility>(`/verifications/eligibility?domain=${encodeURIComponent(domain)}`),
   listInvestigations: (limit: number, offset: number) =>
     request<InvestigationList>(`/investigations?limit=${limit}&offset=${offset}`),
   getInvestigation: (id: string) =>

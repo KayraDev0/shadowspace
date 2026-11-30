@@ -3,7 +3,13 @@ import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 
-import { currentInvestigationId, INVESTIGATION_NAV, investigationPath, MAIN_NAV } from "@/app/nav";
+import {
+  currentInvestigationId,
+  INVESTIGATION_NAV,
+  investigationPath,
+  MAIN_NAV,
+  VERIFICATIONS_PATH,
+} from "@/app/nav";
 import { StatusBadge } from "@/components/shared/badges";
 import { useInvestigation } from "@/lib/api/hooks";
 
@@ -34,6 +40,10 @@ export function TopBar({ onOpenPalette }: { onOpenPalette: () => void }) {
   } else {
     const item = MAIN_NAV.find((entry) => entry.path === pathname);
     if (item) crumbs.push({ label: t(`nav.${item.key}`), to: item.path });
+    if (pathname === VERIFICATIONS_PATH) {
+      crumbs.push({ label: t("nav.settings"), to: "/settings" });
+      crumbs.push({ label: t("nav.verifiedDomains"), to: VERIFICATIONS_PATH });
+    }
   }
 
   return (

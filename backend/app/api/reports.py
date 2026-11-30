@@ -6,6 +6,7 @@ from app.api.diff import previous_scan
 from app.models.enums import InvestigationStatus
 from app.schemas.diff import DiffOut
 from app.schemas.report import ReportOut
+from app.services import tier2_audit
 from app.services.diff import diff_scans
 from app.services.report import build_report
 from app.services.scan_data import load_scan
@@ -25,4 +26,5 @@ async def get_report(
         base = await previous_scan(session, investigation)
         if base is not None:
             diff = diff_scans(scan, await load_scan(session, base, collectors), rules, collectors)
-    return build_report(scan, rules, collectors, diff)
+    audit = await tier2_audit.load(session, investigation.id)
+    return build_report(scan, rules, collectors, diff, audit)

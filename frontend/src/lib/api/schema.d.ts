@@ -39,6 +39,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/investigations/{investigation_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Investigation
+         * @description Stop a scan; whatever it collected until then is kept and evaluated.
+         */
+        post: operations["stop_investigation_api_investigations__investigation_id__stop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/investigations/{investigation_id}": {
         parameters: {
             query?: never;
@@ -201,6 +221,101 @@ export interface paths {
         get: operations["get_report_api_investigations__investigation_id__report_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Verifications */
+        get: operations["list_verifications_api_verifications_get"];
+        put?: never;
+        /**
+         * Create Verification
+         * @description A new token; replaces an earlier token or verification of the same name.
+         */
+        post: operations["create_verification_api_verifications_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verifications/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tier2 Eligibility
+         * @description Whether a Tier 2 scan of `domain` can be started now (checked again at start).
+         */
+        get: operations["tier2_eligibility_api_verifications_eligibility_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verifications/{domain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Verification */
+        get: operations["read_verification_api_verifications__domain__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verifications/{domain}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Domain
+         * @description Read the TXT record from the zone's authoritative nameservers.
+         */
+        post: operations["verify_domain_api_verifications__domain__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/verifications/{domain}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Verification */
+        post: operations["revoke_verification_api_verifications__domain__revoke_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -814,6 +929,17 @@ export interface components {
         InvestigationCreate: {
             /** Domain */
             domain: string;
+            /**
+             * Allowed Tier
+             * @default 1
+             * @enum {integer}
+             */
+            allowed_tier: 1 | 2;
+            /**
+             * Tier2 Consent
+             * @default false
+             */
+            tier2_consent: boolean;
         };
         /** InvestigationDetail */
         InvestigationDetail: {
@@ -838,6 +964,11 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+            /**
+             * Is Demo
+             * @default false
+             */
+            is_demo: boolean;
             /** Collectors */
             collectors: components["schemas"]["CollectorState"][];
             /** Grades */
@@ -855,6 +986,7 @@ export interface components {
             };
             /** Changed Limits */
             changed_limits: components["schemas"]["ChangedLimitOut"][];
+            tier2?: components["schemas"]["Tier2AuditOut"] | null;
         };
         /** InvestigationList */
         InvestigationList: {
@@ -891,6 +1023,11 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+            /**
+             * Is Demo
+             * @default false
+             */
+            is_demo: boolean;
             finding_counts: components["schemas"]["SeverityCounts"];
         };
         /** InvestigationProgress */
@@ -901,12 +1038,13 @@ export interface components {
             /** Collectors */
             collectors: components["schemas"]["CollectorState"][];
             subdomains: components["schemas"]["SubdomainProgress"];
+            tier2?: components["schemas"]["Tier2Live"] | null;
         };
         /**
          * InvestigationStatus
          * @enum {string}
          */
-        InvestigationStatus: "pending" | "running" | "done" | "failed";
+        InvestigationStatus: "pending" | "running" | "done" | "failed" | "stopped";
         /** InvestigationSummary */
         InvestigationSummary: {
             /**
@@ -930,6 +1068,11 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+            /**
+             * Is Demo
+             * @default false
+             */
+            is_demo: boolean;
         };
         /** LimitDiff */
         LimitDiff: {
@@ -956,7 +1099,7 @@ export interface components {
          * @description Why something seen in one scan says nothing about the other.
          * @enum {string}
          */
-        NotComparable: "source_missing" | "source_failed" | "limit" | "not_checked" | "data_missing" | "method_changed" | "method_unknown";
+        NotComparable: "source_missing" | "source_failed" | "limit" | "not_checked" | "data_missing" | "method_changed" | "method_unknown" | "tier_changed";
         /** PortRow */
         PortRow: {
             /** Ip */
@@ -1083,6 +1226,7 @@ export interface components {
             allowed_tier: number;
             /** Limits */
             limits: components["schemas"]["ReportLimit"][];
+            tier2?: components["schemas"]["Tier2AuditOut"] | null;
         };
         /**
          * RulesetCheck
@@ -1175,6 +1319,10 @@ export interface components {
          * @enum {string}
          */
         SourceState: "done" | "partial" | "failed" | "skipped" | "absent";
+        /** StopResult */
+        StopResult: {
+            status: components["schemas"]["InvestigationStatus"];
+        };
         /** SubdomainProgress */
         SubdomainProgress: {
             /**
@@ -1221,6 +1369,108 @@ export interface components {
             /** Hosts */
             hosts: string[];
         };
+        /** Tier2AuditOut */
+        Tier2AuditOut: {
+            /** Domain */
+            domain: string;
+            /** Verified Domain */
+            verified_domain: string | null;
+            /** Verified At */
+            verified_at: string | null;
+            /** Verified By */
+            verified_by: string | null;
+            /**
+             * Consent At
+             * Format: date-time
+             */
+            consent_at: string;
+            /** Recheck At */
+            recheck_at: string | null;
+            /** Recheck Ok */
+            recheck_ok: boolean | null;
+            /** Recheck Error */
+            recheck_error: string | null;
+            outcome: components["schemas"]["Tier2Outcome"];
+            /** Methods */
+            methods: string[];
+            /** Queries */
+            queries: {
+                [key: string]: unknown;
+            };
+            /** Limits */
+            limits: {
+                [key: string]: unknown;
+            };
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Stopped */
+            stopped: boolean;
+            /** Finalized At */
+            finalized_at: string | null;
+        };
+        /** Tier2Eligibility */
+        Tier2Eligibility: {
+            /** Domain */
+            domain: string;
+            /** Eligible */
+            eligible: boolean;
+            /** Reason */
+            reason: string | null;
+            verification: components["schemas"]["VerificationOut"] | null;
+            estimate: components["schemas"]["Tier2Estimate"] | null;
+            /** Busy */
+            busy: boolean;
+            /**
+             * Verification Required
+             * @default true
+             */
+            verification_required: boolean;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
+        };
+        /**
+         * Tier2Estimate
+         * @description What a Tier 2 scan may do at most, for the confirmation dialog.
+         */
+        Tier2Estimate: {
+            /** Max Queries */
+            max_queries: number;
+            /** Planned Queries */
+            planned_queries: number;
+            /** Qps */
+            qps: number;
+            /** Estimated Seconds */
+            estimated_seconds: number;
+            /** Time Budget S */
+            time_budget_s: number;
+            /** Max Permutations */
+            max_permutations: number;
+            /** Wordlist Name */
+            wordlist_name: string;
+            /** Wordlist Source */
+            wordlist_source: string;
+            /** Wordlist Labels */
+            wordlist_labels: number;
+            /** Methods */
+            methods: string[];
+        };
+        /**
+         * Tier2Live
+         * @description Tier 2 state while a scan runs: `denied` as soon as the start-of-scan re-check failed.
+         */
+        Tier2Live: {
+            outcome: components["schemas"]["Tier2Outcome"];
+            /** Recheck Error */
+            recheck_error?: string | null;
+        };
+        /**
+         * Tier2Outcome
+         * @enum {string}
+         */
+        Tier2Outcome: "pending" | "completed" | "stopped" | "denied" | "failed";
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1240,6 +1490,94 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** VerificationCreate */
+        VerificationCreate: {
+            /** Domain */
+            domain: string;
+        };
+        /** VerificationCreated */
+        VerificationCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Domain */
+            domain: string;
+            method: components["schemas"]["VerificationMethod"];
+            status: components["schemas"]["VerificationStatus"];
+            /** Record Name */
+            record_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Verified At */
+            verified_at: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Last Checked At */
+            last_checked_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /** Verified By */
+            verified_by: string | null;
+            /** Record Value */
+            record_value: string;
+            /** Token */
+            token: string;
+        };
+        /** VerificationList */
+        VerificationList: {
+            /** Items */
+            items: components["schemas"]["VerificationOut"][];
+        };
+        /**
+         * VerificationMethod
+         * @enum {string}
+         */
+        VerificationMethod: "dns_txt";
+        /** VerificationOut */
+        VerificationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Domain */
+            domain: string;
+            method: components["schemas"]["VerificationMethod"];
+            status: components["schemas"]["VerificationStatus"];
+            /** Record Name */
+            record_name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Verified At */
+            verified_at: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Last Checked At */
+            last_checked_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /** Verified By */
+            verified_by: string | null;
+        };
+        /**
+         * VerificationStatus
+         * @enum {string}
+         */
+        VerificationStatus: "pending" | "verified" | "expired" | "revoked";
     };
     responses: never;
     parameters: never;
@@ -1323,6 +1661,20 @@ export interface operations {
                     "application/json": components["schemas"]["InvestigationSummary"];
                 };
             };
+            /** @description Tier 2 not allowed for this domain */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description a Tier 2 scan of this domain is already pending or running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Unprocessable Entity */
             422: {
                 headers: {
@@ -1338,6 +1690,44 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    stop_investigation_api_investigations__investigation_id__stop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                investigation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StopResult"];
+                };
+            };
+            /** @description the investigation is not running */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -1636,6 +2026,183 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_verifications_api_verifications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationList"];
+                };
+            };
+        };
+    };
+    create_verification_api_verifications_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerificationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tier2_eligibility_api_verifications_eligibility_get: {
+        parameters: {
+            query: {
+                domain: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tier2Eligibility"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_verification_api_verifications__domain__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_domain_api_verifications__domain__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_verification_api_verifications__domain__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                domain: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerificationOut"];
                 };
             };
             /** @description Validation Error */

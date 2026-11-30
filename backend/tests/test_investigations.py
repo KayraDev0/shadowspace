@@ -25,7 +25,7 @@ from app.models import Investigation, RawEvidence
 from app.models.enums import AssetType
 from app.services.investigation_runner import InvestigationRunner, sanitize
 from app.services.queue import QueueUnavailableError
-from app.services.registry import build_collectors
+from app.services.registry import build_collectors, for_tier
 from tests.conftest import BOOTSTRAP, ContextFactory
 from tests.fakes import FakeWhois, Zone, fixture_text
 from tests.sources import SOURCE_URLS
@@ -244,7 +244,7 @@ async def test_weak_domain_findings(
         durations = (
             await session.execute(select(RawEvidence.collector, RawEvidence.duration_ms))
         ).all()
-    assert {name for name, _ in durations} == {c.name for c in build_collectors()}
+    assert {name for name, _ in durations} == {c.name for c in for_tier(build_collectors(), 1)}
 
 
 async def test_expiring_com_tr_domain_without_mail(
@@ -406,8 +406,9 @@ async def test_invalid_target_is_rejected_and_not_stored(
         assert await session.scalar(select(func.count()).select_from(Investigation)) == before
 
 
-async def test_client_cannot_choose_a_tier(api: ClientFactory) -> None:
-    body = {"domain": "example.com", "allowed_tier": 2}
+@pytest.mark.parametrize("tier", [0, 3, "2; drop"])
+async def test_only_tiers_one_and_two_can_be_requested(api: ClientFactory, tier: object) -> None:
+    body = {"domain": "example.com", "allowed_tier": tier}
     assert (await api().post("/api/investigations", json=body)).status_code == 422
 
 

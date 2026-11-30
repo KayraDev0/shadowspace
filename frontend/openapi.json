@@ -54,6 +54,12 @@
               }
             }
           },
+          "403": {
+            "description": "Tier 2 not allowed for this domain"
+          },
+          "409": {
+            "description": "a Tier 2 scan of this domain is already pending or running"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -110,6 +116,53 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investigations/{investigation_id}/stop": {
+      "post": {
+        "tags": [
+          "investigations"
+        ],
+        "summary": "Stop Investigation",
+        "description": "Stop a scan; whatever it collected until then is kept and evaluated.",
+        "operationId": "stop_investigation_api_investigations__investigation_id__stop_post",
+        "parameters": [
+          {
+            "name": "investigation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Investigation Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StopResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "the investigation is not running"
           },
           "422": {
             "description": "Validation Error",
@@ -802,6 +855,238 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications": {
+      "get": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "List Verifications",
+        "operationId": "list_verifications_api_verifications_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationList"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Create Verification",
+        "description": "A new token; replaces an earlier token or verification of the same name.",
+        "operationId": "create_verification_api_verifications_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerificationCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationCreated"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications/eligibility": {
+      "get": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Tier2 Eligibility",
+        "description": "Whether a Tier 2 scan of `domain` can be started now (checked again at start).",
+        "operationId": "tier2_eligibility_api_verifications_eligibility_get",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 1000,
+              "title": "Domain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tier2Eligibility"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications/{domain}": {
+      "get": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Read Verification",
+        "operationId": "read_verification_api_verifications__domain__get",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications/{domain}/verify": {
+      "post": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Verify Domain",
+        "description": "Read the TXT record from the zone's authoritative nameservers.",
+        "operationId": "verify_domain_api_verifications__domain__verify_post",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/verifications/{domain}/revoke": {
+      "post": {
+        "tags": [
+          "verifications"
+        ],
+        "summary": "Revoke Verification",
+        "operationId": "revoke_verification_api_verifications__domain__revoke_post",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Domain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificationOut"
                 }
               }
             }
@@ -2547,6 +2832,20 @@
             "type": "string",
             "maxLength": 1000,
             "title": "Domain"
+          },
+          "allowed_tier": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Allowed Tier",
+            "default": 1
+          },
+          "tier2_consent": {
+            "type": "boolean",
+            "title": "Tier2 Consent",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -2599,6 +2898,11 @@
             ],
             "title": "Finished At"
           },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": false
+          },
           "collectors": {
             "items": {
               "$ref": "#/components/schemas/CollectorState"
@@ -2637,6 +2941,16 @@
             },
             "type": "array",
             "title": "Changed Limits"
+          },
+          "tier2": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Tier2AuditOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2736,6 +3050,11 @@
             ],
             "title": "Finished At"
           },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": false
+          },
           "finding_counts": {
             "$ref": "#/components/schemas/SeverityCounts"
           }
@@ -2772,6 +3091,16 @@
           },
           "subdomains": {
             "$ref": "#/components/schemas/SubdomainProgress"
+          },
+          "tier2": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Tier2Live"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2789,7 +3118,8 @@
           "pending",
           "running",
           "done",
-          "failed"
+          "failed",
+          "stopped"
         ],
         "title": "InvestigationStatus"
       },
@@ -2835,6 +3165,11 @@
               }
             ],
             "title": "Finished At"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": false
           }
         },
         "type": "object",
@@ -2923,7 +3258,8 @@
           "not_checked",
           "data_missing",
           "method_changed",
-          "method_unknown"
+          "method_unknown",
+          "tier_changed"
         ],
         "title": "NotComparable",
         "description": "Why something seen in one scan says nothing about the other."
@@ -3277,6 +3613,16 @@
             },
             "type": "array",
             "title": "Limits"
+          },
+          "tier2": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Tier2AuditOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3498,6 +3844,18 @@
         ],
         "title": "SourceState"
       },
+      "StopResult": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/InvestigationStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "StopResult"
+      },
       "SubdomainProgress": {
         "properties": {
           "found": {
@@ -3618,6 +3976,317 @@
         ],
         "title": "TechnologyRow"
       },
+      "Tier2AuditOut": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "verified_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified Domain"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "verified_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified By"
+          },
+          "consent_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Consent At"
+          },
+          "recheck_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recheck At"
+          },
+          "recheck_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recheck Ok"
+          },
+          "recheck_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recheck Error"
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/Tier2Outcome"
+          },
+          "methods": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Methods"
+          },
+          "queries": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Queries"
+          },
+          "limits": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Limits"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "stopped": {
+            "type": "boolean",
+            "title": "Stopped"
+          },
+          "finalized_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finalized At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain",
+          "verified_domain",
+          "verified_at",
+          "verified_by",
+          "consent_at",
+          "recheck_at",
+          "recheck_ok",
+          "recheck_error",
+          "outcome",
+          "methods",
+          "queries",
+          "limits",
+          "duration_ms",
+          "stopped",
+          "finalized_at"
+        ],
+        "title": "Tier2AuditOut"
+      },
+      "Tier2Eligibility": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VerificationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Tier2Estimate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "busy": {
+            "type": "boolean",
+            "title": "Busy"
+          },
+          "verification_required": {
+            "type": "boolean",
+            "title": "Verification Required",
+            "default": true
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain",
+          "eligible",
+          "reason",
+          "verification",
+          "estimate",
+          "busy"
+        ],
+        "title": "Tier2Eligibility"
+      },
+      "Tier2Estimate": {
+        "properties": {
+          "max_queries": {
+            "type": "integer",
+            "title": "Max Queries"
+          },
+          "planned_queries": {
+            "type": "integer",
+            "title": "Planned Queries"
+          },
+          "qps": {
+            "type": "number",
+            "title": "Qps"
+          },
+          "estimated_seconds": {
+            "type": "integer",
+            "title": "Estimated Seconds"
+          },
+          "time_budget_s": {
+            "type": "number",
+            "title": "Time Budget S"
+          },
+          "max_permutations": {
+            "type": "integer",
+            "title": "Max Permutations"
+          },
+          "wordlist_name": {
+            "type": "string",
+            "title": "Wordlist Name"
+          },
+          "wordlist_source": {
+            "type": "string",
+            "title": "Wordlist Source"
+          },
+          "wordlist_labels": {
+            "type": "integer",
+            "title": "Wordlist Labels"
+          },
+          "methods": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Methods"
+          }
+        },
+        "type": "object",
+        "required": [
+          "max_queries",
+          "planned_queries",
+          "qps",
+          "estimated_seconds",
+          "time_budget_s",
+          "max_permutations",
+          "wordlist_name",
+          "wordlist_source",
+          "wordlist_labels",
+          "methods"
+        ],
+        "title": "Tier2Estimate",
+        "description": "What a Tier 2 scan may do at most, for the confirmation dialog."
+      },
+      "Tier2Live": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/Tier2Outcome"
+          },
+          "recheck_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recheck Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "Tier2Live",
+        "description": "Tier 2 state while a scan runs: `denied` as soon as the start-of-scan re-check failed."
+      },
+      "Tier2Outcome": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "completed",
+          "stopped",
+          "denied",
+          "failed"
+        ],
+        "title": "Tier2Outcome"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -3674,6 +4343,252 @@
           "message"
         ],
         "title": "ValidationErrorDetail"
+      },
+      "VerificationCreate": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Domain"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "domain"
+        ],
+        "title": "VerificationCreate"
+      },
+      "VerificationCreated": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "method": {
+            "$ref": "#/components/schemas/VerificationMethod"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "record_name": {
+            "type": "string",
+            "title": "Record Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "verified_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified By"
+          },
+          "record_value": {
+            "type": "string",
+            "title": "Record Value"
+          },
+          "token": {
+            "type": "string",
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "domain",
+          "method",
+          "status",
+          "record_name",
+          "created_at",
+          "verified_at",
+          "expires_at",
+          "last_checked_at",
+          "last_error",
+          "verified_by",
+          "record_value",
+          "token"
+        ],
+        "title": "VerificationCreated"
+      },
+      "VerificationList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VerificationOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "title": "VerificationList"
+      },
+      "VerificationMethod": {
+        "type": "string",
+        "enum": [
+          "dns_txt"
+        ],
+        "title": "VerificationMethod"
+      },
+      "VerificationOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "method": {
+            "$ref": "#/components/schemas/VerificationMethod"
+          },
+          "status": {
+            "$ref": "#/components/schemas/VerificationStatus"
+          },
+          "record_name": {
+            "type": "string",
+            "title": "Record Name"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "verified_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "domain",
+          "method",
+          "status",
+          "record_name",
+          "created_at",
+          "verified_at",
+          "expires_at",
+          "last_checked_at",
+          "last_error",
+          "verified_by"
+        ],
+        "title": "VerificationOut"
+      },
+      "VerificationStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "verified",
+          "expired",
+          "revoked"
+        ],
+        "title": "VerificationStatus"
       }
     }
   }

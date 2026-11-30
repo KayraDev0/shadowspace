@@ -122,9 +122,103 @@ Available now:
 |---|---|---|
 | 0 — Passive | Third-party data only, no contact with the target | ✅ On |
 | 1 — Light touch | DNS resolution; per host one TLS handshake (retried once if cut off) and at most 6 HTTP requests | ✅ On |
-| 2 — Active | DNS brute-force / permutation | ❌ Off, requires domain ownership verification |
+| 2 — Active | DNS brute-force, permutations, one AXFR attempt per nameserver | ❌ Off; chosen and confirmed per scan (only for verified domains with `TIER2_REQUIRE_VERIFICATION=true`) |
 
-ShadowSpace does **not** perform port scanning, directory brute-forcing, crawling or exploitation.
+ShadowSpace does **not** perform port scanning, directory brute-forcing, crawling or exploitation —
+not in Tier 2 either.
+
+### Tier 2 (active discovery)
+**Ownership verification is optional by default.** With `TIER2_REQUIRE_VERIFICATION=false`
+(the default) Tier 2 can be started on any domain: the scan must still ask for Tier 2 and tick
+the consent box, the scope is the scanned name and the names below it, all limits apply, only
+one Tier 2 scan per registrable domain runs at a time, and the audit record and report say
+*"not verified"*. **You alone are legally responsible for the target** (see
+[Legal / Authorized use](#️-legal--authorized-use)).
+
+With `TIER2_REQUIRE_VERIFICATION=true`, Tier 2 runs only when **all** of these hold, checked by
+the API and again by the worker:
+1. The domain (or a parent of it) is verified under *Settings → Verified domains*: publish
+   `_shadowspace-challenge.<domain>` TXT `"shadowspace-verify=<token>"` and press *Verify*. The
+   record is read straight from the zone's authoritative nameservers (public addresses only;
+   truncated UDP answers are retried over TCP). Only the SHA-256 digest of the token is stored.
+   A pending token lasts 7 days, a verification 30 days.
+2. The scan was started with Tier 2 and the box *"I own this domain or have written permission
+   to test it"* was ticked. A verification of `sub.example.com` allows Tier 2 only for
+   `sub.example.com` and the names below it.
+3. Right before the Tier 2 steps run, the TXT record is read **again**. If it is gone, the
+   verification is revoked and the scan continues with Tier 1 only (the scan page says so).
+4. No other Tier 2 scan of the same registrable domain is pending or running.
+
+#### Using Tier 2, step by step
+> **Legal:** use Tier 2 only on domains you own or have **written** permission to test. The TXT
+> record proves control of the zone, not legal authorisation. See
+> [Legal / Authorized use](#️-legal--authorized-use).
+
+**Without verification (default):** on *New investigation* enter the domain, choose *Tier 2*
+(marked *"Ownership not verified — you carry full responsibility"*), read the warning in the
+confirmation dialog, tick the box and start. Steps 5–7 below apply; steps 1–4 and 8 only matter
+with `TIER2_REQUIRE_VERIFICATION=true` (or to record a verification anyway).
+
+1. Open *Settings → Verified domains → Manage*, enter the domain and press *Add domain*.
+2. The page shows the TXT record **once**: name `_shadowspace-challenge.<domain>` and value
+   `shadowspace-verify=<token>`, each with a copy button. Save the value now; only its hash is
+   stored, so a lost value means generating a new token.
+3. In your DNS provider's panel (e.g. Cloudflare: *DNS › Records › Add record*; GoDaddy: *DNS › Add
+   new record*) add a **TXT** record with that name and value. Panels that append the domain
+   themselves only want `_shadowspace-challenge`. Propagation can take a few minutes.
+4. Press *Verify*. If it fails, the row says why in plain words (record not found yet, no public
+   nameserver, …); wait and try again.
+5. On *New investigation* enter the domain and choose *Tier 2*. With
+   `TIER2_REQUIRE_VERIFICATION=true`, the option is locked for an unverified, expired or revoked
+   domain and links to the verification page.
+6. The confirmation dialog lists the methods (brute-force, permutations, AXFR), the expected
+   number of queries, the rate limit and the estimated duration. The scan starts only after the
+   ownership/permission box is ticked.
+7. While it runs, the scan page shows an *Active scan (Tier 2)* band and a *Stop* button (asks
+   first; a stopped scan keeps partial results). Names found by Tier 2 carry *brute-force*,
+   *permutation* or *AXFR* badges in the subdomain table and the graph.
+8. Keep the TXT record while you use Tier 2. If it is removed, the next Tier 2 scan says
+   *"Tier 2 did not run — the scan continued with Tier 1"*. *Revoke* on the verification page
+   ends Tier 2 for the domain at once.
+
+What Tier 2 does, all within `TIER2_DNS_QPS` (20 queries/s), `TIER2_MAX_QUERIES` (10,000) and
+`TIER2_TIME_BUDGET_S` (600 s) per scan:
+- **DNS brute-force** of `<label>.<domain>` (A queries through the normal resolver). Three random
+  names are asked first; answers that match the zone's wildcard are not counted.
+- **Permutations** (`dev-api`, `api-dev`, `dev.api`) of names found with high confidence (by
+  brute-force, AXFR, certificate logs or two independent sources), at most
+  `TIER2_MAX_PERMUTATIONS` (3,000) candidates.
+- **AXFR:** one zone transfer attempt per authoritative nameserver, only for a zone whose apex is
+  within the verified domain. A nameserver that hands out the zone is a finding (DNS-003, high).
+
+Names found this way go through the same steps as all others (DNS verification, host selection,
+TLS/HTTP, subdomain rules). A scan can be stopped from its page; what it collected is kept. Each
+Tier 2 scan leaves an append-only audit record (verification, consent time, re-check, methods,
+query counts, duration, whether it was stopped) that is shown on the scan and in the report.
+
+Brute-force queries use the system resolver rather than the zone's nameservers: answers match what
+users and the later steps see, CNAMEs leaving the zone are followed, and with DNSSEC the resolver
+can answer many non-existent names from cache instead of asking the target. A name created minutes
+earlier may still be cached as non-existent (up to the zone's negative TTL).
+
+**Own wordlist:** set `TIER2_WORDLIST` to a file with one label per line (UTF-8, lines that are not
+valid labels are skipped). With Docker Compose, mount it into the backend and the worker, e.g. in
+a `docker-compose.override.yml`:
+
+```yaml
+services:
+  backend:
+    volumes: ["./my-wordlist.txt:/wordlists/custom.txt:ro"]
+    environment: { TIER2_WORDLIST: /wordlists/custom.txt }
+  worker:
+    volumes: ["./my-wordlist.txt:/wordlists/custom.txt:ro"]
+    environment: { TIER2_WORDLIST: /wordlists/custom.txt }
+```
+
+The bundled lists are part of the image (`backend/app/wordlists/`, see its README for sources and
+licences). `make tier2-demo` runs the whole Tier 2 flow against two fake nameservers on
+`127.0.0.1` without touching the network; those servers can only be set in that script, never
+through the API or `.env`.
 
 **What a contacted host sees:** `http://host/`, `https://host/` and
 `https://host/.well-known/security.txt`, plus at most three redirect steps each, never leaving the
@@ -226,6 +320,7 @@ the scan; that source is listed with its error on the scan page.
 | Command | What it does |
 |---|---|
 | `make test` | Backend and frontend tests (offline; uses `shadowspace_test` and Redis database 15, which is flushed) |
+| `make perf` | Wall-clock benchmark (5,000 subdomains in < 5 s); kept out of `make test` because timing depends on the machine |
 | `make worker` | Run only the job worker (`make dev` already starts it) |
 | `make lint` | ruff, mypy, ESLint and TypeScript checks |
 | `make fmt` | Format the code |
@@ -271,6 +366,7 @@ Settings are read from environment variables or `.env`; see `backend/app/core/co
 | `SUBDOMAIN_CACHE_TTL_S` | `86400` | How long source results are cached (0 disables) |
 | `SUBDOMAIN_MAX` | `10000` | Most subdomains kept and verified per investigation |
 | `HTTP_HOST_LIMIT` | `100` | Most hosts contacted (TLS and HTTP) per investigation |
+| `TIER2_REQUIRE_VERIFICATION` | `false` | `true`: Tier 2 only on domains with verified ownership. `false`: no verification; you alone are responsible for the target |
 | `HTTP_MAX_RESPONSE_BYTES` | `5000000` | Response size limit; inspected pages are cut there |
 | `PROJECT_URL` | `https://github.com/KayraDev0/shadowspace` | Sent in the User-Agent |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Accepted `Host` headers (DNS rebinding protection) |
@@ -291,6 +387,15 @@ gzip) loads after the page when a chart is shown. Both are loaded with `import()
   states no rate limit; we found no separate terms-of-service document linked from it. If you use
   ShadowSpace commercially, get the licence first. Port and CVE data is not verified by ShadowSpace.
 - **Team Cymru IP-to-ASN** (DNS): <https://www.team-cymru.com/ip-asn-mapping>.
+
+## Bundled wordlists
+| File | Source | Licence |
+|---|---|---|
+| `backend/app/wordlists/subdomains-top2000.txt` | [SecLists](https://github.com/danielmiessler/SecLists) `subdomains-top1million-5000.txt`, trimmed | MIT |
+| `backend/app/wordlists/permutation-words.txt` | [altdns](https://github.com/infosec-au/altdns) `words.txt` | Apache-2.0 |
+
+Licence texts: `backend/app/wordlists/LICENSE-*`; see also `THIRD_PARTY_NOTICES.md`. GPL-licensed
+lists are not bundled.
 
 ## Third-party libraries
 Not a complete list (see `frontend/package.json` and `backend/pyproject.toml`); these are the ones
@@ -316,9 +421,20 @@ added for the relationship graph, loaded only by the graph page:
 
 ## ⚖️ Legal / Authorized use
 ShadowSpace is intended for security research, education, and assessing domains you own
-or are explicitly authorized to assess. Active (Tier 2) features must only be used against
-domains you own or have written permission to test. Users are solely responsible for
-complying with applicable laws and the terms of service of the data sources used.
+or are explicitly authorized to assess. Users are solely responsible for complying with
+applicable laws and the terms of service of the data sources used.
+
+**Tier 2 (active discovery)** sends many DNS queries and zone transfer requests to the target's
+nameservers. Use it only for domains you own or have **written** permission to test, and only
+within the scope of that permission. By default (`TIER2_REQUIRE_VERIFICATION=false`) ShadowSpace does
+**not** check ownership before Tier 2: ticking the confirmation box is your statement that you
+have that permission, and you alone are responsible for it. Even when required, the DNS TXT
+verification only shows control of the zone at one point in time; it is not a legal
+authorisation. Unauthorised active reconnaissance may be illegal in your country
+and may breach your provider's terms. Keep the audit record and your written permission
+together. Port scanning, directory scanning, crawling and exploitation are not part of
+ShadowSpace.
+
 This software is provided "as is", without warranty of any kind.
 
 ## License

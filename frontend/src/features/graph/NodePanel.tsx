@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 
 import { investigationPath } from "@/app/nav";
-import { Badge, SeverityBadge } from "@/components/shared/badges";
+import { Badge, SeverityBadge, SourceBadge } from "@/components/shared/badges";
+import { ACTIVE_SOURCES } from "@/lib/sources";
 import { MonoValue } from "@/components/shared/MonoValue";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/i18n";
@@ -135,18 +136,26 @@ export function NodePanel({
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge>{t(`graph.kind.${node.kind}`)}</Badge>
             {node.severity && <SeverityBadge severity={node.severity} />}
-            {(node.badges ?? []).map((badge) => (
-              <Badge
-                key={badge}
-                className={
-                  badge === "takeover"
-                    ? "bg-severity-critical/12 text-severity-critical-text"
-                    : undefined
-                }
-              >
-                {t(`graph.badge.${badge}`, { defaultValue: badge })}
-              </Badge>
-            ))}
+            {(node.badges ?? []).map((badge) =>
+              ACTIVE_SOURCES.has(badge) ? (
+                <SourceBadge
+                  key={badge}
+                  source={badge}
+                  label={t(`graph.badge.${badge}`, { defaultValue: badge })}
+                />
+              ) : (
+                <Badge
+                  key={badge}
+                  className={
+                    badge === "takeover"
+                      ? "bg-severity-critical/12 text-severity-critical-text"
+                      : undefined
+                  }
+                >
+                  {t(`graph.badge.${badge}`, { defaultValue: badge })}
+                </Badge>
+              ),
+            )}
           </div>
           {group ? (
             <p className="font-medium break-all">{node.label || t("graph.groupKind.rest")}</p>

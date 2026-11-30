@@ -11,15 +11,17 @@ from collections.abc import AsyncIterator, Sequence
 import structlog
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
+from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.deps import Collectors, Sessions
 from app.api.progress import build_progress
 from app.collectors.base import BaseCollector
-from app.models import Investigation
+from app.core.tiers import Tier
+from app.models import Investigation, Tier2Audit
 from app.models.enums import InvestigationStatus
-from app.schemas.api import InvestigationProgress
+from app.schemas.api import InvestigationProgress, Tier2Live
 
 log = structlog.get_logger()
 
@@ -29,7 +31,7 @@ POLL_INTERVAL_S = 1.0
 # Comment lines keep proxies from closing an idle stream.
 HEARTBEAT_S = 15.0
 _RETRY_MS = 3000
-_FINISHED = (InvestigationStatus.DONE, InvestigationStatus.FAILED)
+_FINISHED = (InvestigationStatus.DONE, InvestigationStatus.FAILED, InvestigationStatus.STOPPED)
 
 
 async def _load(
@@ -40,7 +42,21 @@ async def _load(
     # A short session per poll: an open stream must not hold a database connection.
     async with sessions() as session:
         row = await session.get(Investigation, investigation_id)
-        return None if row is None else build_progress(row, collectors)
+        if row is None:
+            return None
+        tier2 = None
+        if row.allowed_tier >= Tier.ACTIVE:
+            # The runner records a failed start-of-scan re-check here before collecting.
+            audit = (
+                await session.execute(
+                    select(Tier2Audit.outcome, Tier2Audit.recheck_error).where(
+                        Tier2Audit.investigation_id == investigation_id
+                    )
+                )
+            ).first()
+            if audit is not None:
+                tier2 = Tier2Live(outcome=audit.outcome, recheck_error=audit.recheck_error)
+        return build_progress(row, collectors, tier2)
 
 
 async def stream_progress(

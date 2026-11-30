@@ -63,3 +63,16 @@ export function currentInvestigationId(pathname: string): string | undefined {
 export function reportPath(id: string): string {
   return `/investigations/${id}/report`;
 }
+
+export const VERIFICATIONS_PATH = "/settings/domains";
+
+export function verificationsPath(domain?: string): string {
+  return domain ? `${VERIFICATIONS_PATH}?${new URLSearchParams({ domain })}` : VERIFICATIONS_PATH;
+}
+
+/** The new scan page, optionally with the domain and tier filled in. */
+export function newScanPath(domain: string, tier?: 2): string {
+  const query = new URLSearchParams({ domain });
+  if (tier) query.set("tier", String(tier));
+  return `/new?${query}`;
+}
