@@ -42,6 +42,7 @@ const summary = {
   progress: 100,
   created_at: "2026-11-26T10:00:00Z",
   finished_at: "2026-11-26T10:00:02Z",
+  is_demo: false,
 };
 
 const detail: InvestigationDetail = {

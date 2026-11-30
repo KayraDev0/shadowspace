@@ -964,6 +964,11 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+            /**
+             * Is Demo
+             * @default false
+             */
+            is_demo: boolean;
             /** Collectors */
             collectors: components["schemas"]["CollectorState"][];
             /** Grades */
@@ -1018,6 +1023,11 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+            /**
+             * Is Demo
+             * @default false
+             */
+            is_demo: boolean;
             finding_counts: components["schemas"]["SeverityCounts"];
         };
         /** InvestigationProgress */
@@ -1028,6 +1038,7 @@ export interface components {
             /** Collectors */
             collectors: components["schemas"]["CollectorState"][];
             subdomains: components["schemas"]["SubdomainProgress"];
+            tier2?: components["schemas"]["Tier2Live"] | null;
         };
         /**
          * InvestigationStatus
@@ -1057,6 +1068,11 @@ export interface components {
             created_at: string;
             /** Finished At */
             finished_at: string | null;
+            /**
+             * Is Demo
+             * @default false
+             */
+            is_demo: boolean;
         };
         /** LimitDiff */
         LimitDiff: {
@@ -1430,6 +1446,15 @@ export interface components {
             wordlist_labels: number;
             /** Methods */
             methods: string[];
+        };
+        /**
+         * Tier2Live
+         * @description Tier 2 state while a scan runs: `denied` as soon as the start-of-scan re-check failed.
+         */
+        Tier2Live: {
+            outcome: components["schemas"]["Tier2Outcome"];
+            /** Recheck Error */
+            recheck_error?: string | null;
         };
         /**
          * Tier2Outcome

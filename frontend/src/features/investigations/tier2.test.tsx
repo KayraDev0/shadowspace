@@ -124,6 +124,33 @@ describe.each(["tr", "en"])("tier 2 screens in %s", (language) => {
     expect(tier1).toContain(i18n.t("tier2Scan.stop"));
   });
 
+  it("turns the band into a warning as soon as Tier 2 is denied, while the scan runs", async () => {
+    await i18n.changeLanguage(language);
+    const html = text(
+      layout(
+        scan({
+          status: "running",
+          finished_at: null,
+          tier2: {
+            ...audit,
+            outcome: "denied",
+            recheck_error: "tier2_recheck_record_not_found",
+          },
+        }),
+      ),
+    );
+    expect(html).toContain(i18n.t("tier2Scan.deniedLive"));
+    expect(html).not.toContain(i18n.t("tier2Scan.bannerDetail", { domain: "example.com" }));
+    expect(html).toContain(i18n.t("messages.tier2_recheck_record_not_found"));
+    expect(html).toContain(i18n.t("tier2Scan.stop"));
+  });
+
+  it("marks demo scans in the title", async () => {
+    await i18n.changeLanguage(language);
+    expect(layout(scan({ is_demo: true }))).toContain(i18n.t("demo.badge"));
+    expect(layout(scan({ is_demo: false }))).not.toContain(i18n.t("demo.badge"));
+  });
+
   it("says a stopped scan has partial results", async () => {
     await i18n.changeLanguage(language);
     const html = layout(scan({ status: "stopped", tier2: { ...audit, outcome: "stopped" } }));

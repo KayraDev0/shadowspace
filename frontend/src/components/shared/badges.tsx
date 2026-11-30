@@ -1,4 +1,4 @@
-import { Radar } from "lucide-react";
+import { FlaskConical, Radar } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 import type { Grade, InvestigationStatus, Severity } from "@/lib/api/types";
@@ -102,6 +102,21 @@ export function SourceBadge({ source, label }: { source: string; label?: string 
       <Radar className="size-3 text-secondary" aria-hidden />
       {text}
       <span className="sr-only"> (Tier 2)</span>
+    </span>
+  );
+}
+
+/** Sample data from `make tier2-demo SAVE=1`: never mistaken for a real scan. */
+export function DemoBadge() {
+  const { t } = useTranslation();
+  return (
+    <span
+      className={cn(BASE, "border border-dashed !border-severity-medium/60 text-severity-medium")}
+      title={t("demo.hint")}
+    >
+      <FlaskConical className="size-3" aria-hidden />
+      {t("demo.badge")}
+      <span className="sr-only">: {t("demo.hint")}</span>
     </span>
   );
 }

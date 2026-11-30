@@ -10,15 +10,21 @@ export function PageHeader({
   title,
   description,
   actions,
+  badge,
 }: {
   title: string;
   description?: string;
   actions?: ReactNode;
+  /** Shown next to the title, e.g. a "demo data" badge. */
+  badge?: ReactNode;
 }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
+          {badge}
+        </div>
         {description && <p className="mt-1 text-sm text-secondary">{description}</p>}
       </div>
       {actions}

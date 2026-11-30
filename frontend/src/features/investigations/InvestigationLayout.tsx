@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useNavigate, useParams } from "react-router-dom";
 
 import { INVESTIGATION_NAV, investigationPath, reportPath } from "@/app/nav";
+import { DemoBadge } from "@/components/shared/badges";
 import { ErrorState, PageHeader, PageSkeleton } from "@/components/shared/layout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -61,6 +62,7 @@ export default function InvestigationLayout() {
     <div className="space-y-6">
       <PageHeader
         title={data.domain}
+        badge={data.is_demo && <DemoBadge />}
         description={`${t("scan.startedAt")}: ${formatDateTime(data.created_at, language)}`}
         actions={
           isActive(data.status) ? (
@@ -90,7 +92,9 @@ export default function InvestigationLayout() {
         </p>
       )}
 
-      {isActive(data.status) && data.tier2 && <Tier2Banner domain={data.domain} />}
+      {isActive(data.status) && data.tier2 && (
+        <Tier2Banner domain={data.domain} audit={data.tier2} />
+      )}
 
       {isActive(data.status) ? (
         <ScanProgress investigation={data} connected={connected} />

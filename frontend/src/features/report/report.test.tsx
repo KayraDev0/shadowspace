@@ -43,6 +43,17 @@ describe.each(["tr", "en"] as const)("report in %s", (lang) => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
+  it("says on the cover when the report is demo data", async () => {
+    const demo = await render(
+      { ...reportFixture, investigation: { ...reportFixture.investigation, is_demo: true } },
+      lang,
+    );
+    const demoText = (lang === "tr" ? tr : en).demo;
+    expect(demo).toContain(demoText.badge);
+    expect(demo).toContain(demoText.report);
+    expect(await render(reportFixture, lang)).not.toContain(demoText.badge);
+  });
+
   it("documents a Tier 2 scan in the methodology and the tier change", async () => {
     const html = await render(
       {

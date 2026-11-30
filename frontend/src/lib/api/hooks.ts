@@ -42,10 +42,18 @@ export function useInvestigationEvents(id: string | undefined, active: boolean) 
     const key = ["investigation", id];
     const stop = subscribeProgress(id, {
       onConnection: setConnected,
-      onProgress: ({ status, progress, collectors }) => {
+      onProgress: ({ status, progress, collectors, tier2 }) => {
         client.setQueryData<InvestigationDetail>(
           key,
-          (old) => old && { ...old, status, progress, collectors },
+          (old) =>
+            old && {
+              ...old,
+              status,
+              progress,
+              collectors,
+              // The full audit comes with the result; live, only its outcome changes.
+              tier2: old.tier2 && tier2 ? { ...old.tier2, ...tier2 } : old.tier2,
+            },
         );
       },
       onEnd: async () => {

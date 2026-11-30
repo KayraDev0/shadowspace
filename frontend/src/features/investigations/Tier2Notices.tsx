@@ -11,9 +11,34 @@ import { useStopInvestigation } from "@/lib/api/hooks";
 import type { InvestigationDetail, Tier2Audit } from "@/lib/api/types";
 import { formatDuration, formatNumber } from "@/lib/format";
 
-/** Calm but unmistakable: active queries are going out to the target's name servers. */
-export function Tier2Banner({ domain }: { domain: string }) {
-  const { t } = useTranslation();
+/**
+ * Calm but unmistakable: active queries are going out to the target's name servers. When the
+ * start-of-scan re-check failed (known live from the progress stream) it says Tier 1 goes on.
+ */
+export function Tier2Banner({ domain, audit }: { domain: string; audit: Tier2Audit }) {
+  const { t, i18n } = useTranslation();
+  if (audit.outcome === "denied") {
+    const reason = recheckText(audit, t, (key) => i18n.exists(key));
+    return (
+      <div
+        role="status"
+        className="flex items-start gap-3 rounded-lg border !border-severity-medium/40 bg-severity-medium/8 px-4 py-3 text-sm"
+      >
+        <TriangleAlert className="mt-0.5 size-4 shrink-0 text-severity-medium" aria-hidden />
+        <div className="min-w-0 space-y-1">
+          <p className="font-medium">{t("tier2Scan.deniedLive")}</p>
+          <p className="text-secondary">{t("tier2Scan.deniedLiveDetail")}</p>
+          {reason && <p className="text-foreground">{reason}</p>}
+          <Link
+            to={verificationsPath(audit.verified_domain ?? domain)}
+            className="inline-block rounded text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            {t("tier2Scan.deniedVerify")}
+          </Link>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       role="status"

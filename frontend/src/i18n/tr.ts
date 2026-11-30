@@ -1275,6 +1275,9 @@ export const tr = {
     unavailable: "Tahmin alınamadı; yeniden deneyin.",
   },
   tier2Scan: {
+    deniedLive: "Tier 2 çalışmadı — tarama Tier 1 ile devam ediyor",
+    deniedLiveDetail:
+      "Tarama başında alan adı doğrulaması yeniden kontrol edildi ve geçersiz çıktı; brute-force, permütasyon ve AXFR yapılmıyor.",
     banner: "Aktif tarama (Tier 2)",
     bannerDetail:
       "{{domain}} için brute-force, permütasyon ve AXFR sorguları sınırlar içinde gönderiliyor.",
@@ -1387,6 +1390,12 @@ export const tr = {
       verification_revoked: "Doğrulama iptal edilmiş. Yeni bir token üretin.",
       generic: "İşlem tamamlanamadı.",
     },
+  },
+  demo: {
+    badge: "Demo verisi",
+    hint: "make tier2-demo SAVE=1 ile yerel sahte ad sunucularına karşı üretildi; gerçek bir tarama değildir.",
+    report:
+      "Demo verisi: bu rapor make tier2-demo SAVE=1 ile, yerel sahte ad sunucularına (127.0.0.1) karşı ayrılmış bir .test alan adı için üretildi. Gerçek bir alan adının taraması değildir.",
   },
   reportsPage: {
     description: "Tamamlanmış taramaların yazdırılabilir raporları. PDF olarak kaydedilebilir.",

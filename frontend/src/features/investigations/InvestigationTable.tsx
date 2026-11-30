@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 
 import { investigationPath } from "@/app/nav";
-import { SeverityBadge, StatusBadge } from "@/components/shared/badges";
+import { DemoBadge, SeverityBadge, StatusBadge } from "@/components/shared/badges";
 import { DataTable } from "@/components/shared/DataTable";
 import { useLanguage } from "@/i18n";
 import type { InvestigationListItem } from "@/lib/api/types";
@@ -23,13 +23,16 @@ export function InvestigationTable({ items }: { items: InvestigationListItem[] }
       column.accessor("domain", {
         header: t("table.domain"),
         cell: (info) => (
-          <Link
-            to={investigationPath(info.row.original.id)}
-            onClick={(event) => event.stopPropagation()}
-            className="rounded font-mono text-[13px] break-all hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {info.getValue()}
-          </Link>
+          <span className="flex flex-wrap items-center gap-2">
+            <Link
+              to={investigationPath(info.row.original.id)}
+              onClick={(event) => event.stopPropagation()}
+              className="rounded font-mono text-[13px] break-all hover:text-primary focus-visible:outline-2 focus-visible:outline-ring"
+            >
+              {info.getValue()}
+            </Link>
+            {info.row.original.is_demo && <DemoBadge />}
+          </span>
         ),
       }),
       column.accessor("status", {

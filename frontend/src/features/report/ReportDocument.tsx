@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import { GradeBadge, SeverityBadge, StatusBadge } from "@/components/shared/badges";
+import { DemoBadge, GradeBadge, SeverityBadge, StatusBadge } from "@/components/shared/badges";
 import type { Language } from "@/i18n";
 import type { CategoryGrade, Report, ReportFinding, SourceRow, Tier2Audit } from "@/lib/api/types";
 import { formatDate, formatDateTime, formatDuration, formatNumber, shortId } from "@/lib/format";
@@ -98,6 +98,12 @@ function Cover({ report, lang }: { report: Report; lang: Language }) {
           ShadowSpace · {t("report.kicker")}
         </p>
         <h1 className="font-mono text-3xl font-semibold tracking-tight break-all">{scan.domain}</h1>
+        {scan.is_demo && (
+          <p className="flex flex-wrap items-center gap-2 rounded-lg border border-dashed p-3 text-sm">
+            <DemoBadge />
+            <span className="text-secondary">{t("demo.report")}</span>
+          </p>
+        )}
       </div>
       <dl className="divide-y border-y">
         <Fact label={t("report.cover.scannedAt")}>{formatDateTime(scan.created_at, lang)}</Fact>

@@ -10,6 +10,7 @@ const summary = (id: string, created: string): InvestigationSummary => ({
   progress: 100,
   created_at: created,
   finished_at: created,
+  is_demo: false,
 });
 
 export const BASE = summary("11111111-aaaa-4aaa-8aaa-000000000001", "2026-11-27T12:36:00Z");

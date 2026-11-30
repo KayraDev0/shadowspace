@@ -2898,6 +2898,11 @@
             ],
             "title": "Finished At"
           },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": false
+          },
           "collectors": {
             "items": {
               "$ref": "#/components/schemas/CollectorState"
@@ -3045,6 +3050,11 @@
             ],
             "title": "Finished At"
           },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": false
+          },
           "finding_counts": {
             "$ref": "#/components/schemas/SeverityCounts"
           }
@@ -3081,6 +3091,16 @@
           },
           "subdomains": {
             "$ref": "#/components/schemas/SubdomainProgress"
+          },
+          "tier2": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Tier2Live"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3145,6 +3165,11 @@
               }
             ],
             "title": "Finished At"
+          },
+          "is_demo": {
+            "type": "boolean",
+            "title": "Is Demo",
+            "default": false
           }
         },
         "type": "object",
@@ -4216,6 +4241,30 @@
         ],
         "title": "Tier2Estimate",
         "description": "What a Tier 2 scan may do at most, for the confirmation dialog."
+      },
+      "Tier2Live": {
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/Tier2Outcome"
+          },
+          "recheck_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recheck Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "Tier2Live",
+        "description": "Tier 2 state while a scan runs: `denied` as soon as the start-of-scan re-check failed."
       },
       "Tier2Outcome": {
         "type": "string",

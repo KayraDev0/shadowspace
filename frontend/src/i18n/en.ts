@@ -1284,6 +1284,9 @@ export const en: Translation = {
     unavailable: "The estimate could not be loaded; try again.",
   },
   tier2Scan: {
+    deniedLive: "Tier 2 did not run — the scan is continuing with Tier 1",
+    deniedLiveDetail:
+      "The domain verification was checked again at the start of the scan and was no longer valid; no brute-force, permutation or AXFR queries are sent.",
     banner: "Active scan (Tier 2)",
     bannerDetail:
       "Brute-force, permutation and AXFR queries for {{domain}} are being sent within the limits.",
@@ -1395,6 +1398,12 @@ export const en: Translation = {
       verification_revoked: "The verification was revoked. Generate a new token.",
       generic: "The action could not be completed.",
     },
+  },
+  demo: {
+    badge: "Demo data",
+    hint: "Produced by make tier2-demo SAVE=1 against local fake nameservers; not a real scan.",
+    report:
+      "Demo data: this report was produced by make tier2-demo SAVE=1 for a reserved .test domain against local fake nameservers (127.0.0.1). It is not a scan of a real domain.",
   },
   reportsPage: {
     description: "Printable reports of finished scans. They can be saved as PDF.",
