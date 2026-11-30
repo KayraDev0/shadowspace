@@ -165,6 +165,19 @@ async def test_whole_tier2_scan(tier2_env: Tier2Env) -> None:
     assert methodology["queries"]["total"] == queries["total"]
     assert {s["collector"] for s in report["sources"]} >= {"dns_bruteforce", "axfr"}
 
+    # What the subdomain table and the graph read: the Tier 2 source of every name.
+    client = tier2_env.clients[0]
+    listed = (
+        await client.get(f"/api/investigations/{detail['id']}/assets?type=subdomain&limit=500")
+    ).json()["items"]
+    sources = {item["value"]: item["attributes"]["sources"] for item in listed}
+    assert sources["ss-internal-7.example.com"] == ["axfr"]
+    assert "dns_bruteforce" in sources["vpn.example.com"]
+    graph = (await client.get(f"/api/investigations/{detail['id']}/graph")).json()
+    badges = {node["label"]: node["badges"] for node in graph["nodes"]}
+    assert badges["ss-internal-7.example.com"] == ["axfr"]
+    assert "dns_bruteforce" in badges["vpn.example.com"]
+
 
 async def test_only_one_tier2_scan_per_domain_at_a_time(tier2_env: Tier2Env) -> None:
     await tier2_env.verified()

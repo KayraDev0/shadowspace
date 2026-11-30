@@ -167,7 +167,7 @@ const SUBDOMAINS: Asset[] = [
       status: "resolved",
       confidence: "high",
       a: ["192.0.2.20"],
-      sources: ["crtsh", "cname"],
+      sources: ["crtsh", "cname", "axfr"],
     },
   },
   {
@@ -249,6 +249,13 @@ describe.each(["tr", "en"])("pages render in %s", (language) => {
     expect(html).toContain(expected);
     expect(html).not.toMatch(RAW_KEY);
     expect(html).not.toContain("http_status");
+  });
+
+  it("marks names found by Tier 2 with their source", async () => {
+    await i18n.changeLanguage(language);
+    const html = render(SubdomainsTab);
+    expect(html).toContain(i18n.t("sources.axfr"));
+    expect(html).toContain("(Tier 2)");
   });
 
   it("hides unverified names until asked", async () => {

@@ -34,7 +34,7 @@ import { useLanguage } from "@/i18n";
 import { useFindings, useSubdomains } from "@/lib/api/hooks";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { SEVERITY_BADGE } from "@/lib/severity";
-import { sourceName } from "@/lib/sources";
+import { ACTIVE_SOURCES, sourceName } from "@/lib/sources";
 import {
   CONFIDENCES,
   confidenceWeight,
@@ -153,6 +153,18 @@ export default function SubdomainsTab() {
                   {t("subdomains.archiveBadge")}
                 </Badge>
               </p>
+            )}
+            {/* Tier 2 finds stand out even while the sources column is hidden. */}
+            {info.row.original.sources.some((item) => ACTIVE_SOURCES.has(item)) && (
+              <ul className="flex flex-wrap gap-1">
+                {info.row.original.sources
+                  .filter((item) => ACTIVE_SOURCES.has(item))
+                  .map((item) => (
+                    <li key={item}>
+                      <SourceBadge source={item} />
+                    </li>
+                  ))}
+              </ul>
             )}
           </div>
         ),
