@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 
 import { SourceBadge } from "@/components/shared/badges";
+import { FindingCard } from "@/components/shared/FindingCard";
 import InvestigationLayout from "@/features/investigations/InvestigationLayout";
 import NewPage from "@/features/investigations/NewPage";
 import VerificationsPage from "@/features/verification/VerificationsPage";
@@ -219,6 +220,39 @@ describe.each(["tr", "en"])("tier 2 screens in %s", (language) => {
       i18n.t("new.errors.tier2_expired"),
     );
     expect(createErrorMessage(new ApiError(403))).toBe(i18n.t("new.errors.forbidden"));
+  });
+
+  it("shows an open zone transfer like every other finding", async () => {
+    await i18n.changeLanguage(language);
+    const html = text(
+      renderToString(
+        <FindingCard
+          finding={{
+            id: "f1",
+            asset_id: null,
+            rule_id: "DNS-003",
+            category: "dns",
+            severity: "high",
+            confidence: "high",
+            title_tr: "Ad sunucusu zone transferine (AXFR) izin veriyor",
+            title_en: "A nameserver allows zone transfers (AXFR)",
+            evidence: {
+              "axfr.open_servers": ["ns1.example.com"],
+              "axfr.zone": "example.com",
+              "axfr.record_count": 42,
+            },
+            explanation_tr: "Açıklama",
+            explanation_en: "Explanation",
+            remediation_tr: "Çözüm",
+            remediation_en: "Fix",
+            references: [],
+          }}
+        />,
+      ),
+    );
+    expect(html).toContain("DNS-003");
+    expect(html).toContain(i18n.t("severity.high"));
+    expect(html).toContain(language === "tr" ? "zone transferine" : "allows zone transfers");
   });
 
   it("marks Tier 2 sources apart from passive ones", async () => {

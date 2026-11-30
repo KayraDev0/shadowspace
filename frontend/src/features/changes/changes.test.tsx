@@ -66,6 +66,24 @@ describe("changes", () => {
     expect(html).toContain("Yöntem değişti");
   });
 
+  it("calls a tier change a scope difference, apart from the other limits", async () => {
+    await i18n.changeLanguage("tr");
+    const html = render({
+      ...diffFixture,
+      scope: {
+        ...diffFixture.scope,
+        limits: [{ setting: "ALLOWED_TIER", base: 1, head: 2 }],
+        sources: [],
+      },
+      assets: diffFixture.assets.map((item, index) =>
+        index === 0 ? { ...item, change: "not_comparable", reason: "tier_changed" } : item,
+      ),
+    } as DiffOut);
+    expect(html).toContain("Kapsam farkı (tier değişti)");
+    expect(html).toContain("Tier 1 → Tier 2");
+    expect(html).not.toContain("Taramalar farklı kapsamla yapıldı");
+  });
+
   it("mentions name matching for older scans", async () => {
     await i18n.changeLanguage("en");
     const html = render({ ...diffFixture, matching: "names" });

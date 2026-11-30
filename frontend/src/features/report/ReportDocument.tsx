@@ -9,8 +9,8 @@ import { useTranslation } from "react-i18next";
 
 import { GradeBadge, SeverityBadge, StatusBadge } from "@/components/shared/badges";
 import type { Language } from "@/i18n";
-import type { CategoryGrade, Report, ReportFinding, SourceRow } from "@/lib/api/types";
-import { formatDate, formatDateTime, formatNumber, shortId } from "@/lib/format";
+import type { CategoryGrade, Report, ReportFinding, SourceRow, Tier2Audit } from "@/lib/api/types";
+import { formatDate, formatDateTime, formatDuration, formatNumber, shortId } from "@/lib/format";
 import { SEVERITIES, totalFindings } from "@/lib/severity";
 import { cn } from "@/lib/utils";
 
@@ -230,6 +230,7 @@ function Changes({ report, lang }: { report: Report; lang: Language }) {
   const { t } = useTranslation();
   const changes = report.changes;
   if (!changes) return null;
+  const tierChanged = changes.base.allowed_tier !== report.scope.allowed_tier;
   return (
     <>
       <p className="flex flex-wrap items-center gap-2 text-sm text-secondary">
@@ -243,8 +244,20 @@ function Changes({ report, lang }: { report: Report; lang: Language }) {
       <p className="text-[15px]">
         {lang === "en" ? changes.summary.text_en : changes.summary.text_tr}
       </p>
-      {(changes.scope_differs || !changes.method_known) && (
+      {(changes.scope_differs || !changes.method_known || tierChanged) && (
         <div className="space-y-1 rounded-lg border bg-elevated p-3 text-xs text-secondary break-inside-avoid">
+          {tierChanged && (
+            <p>
+              <span className="font-medium text-foreground">
+                {t("changes.scope.tierTitle")} ·{" "}
+                {t("changes.scope.tierValue", {
+                  before: changes.base.allowed_tier,
+                  after: report.scope.allowed_tier,
+                })}
+              </span>{" "}
+              {t("changes.scope.tier")}
+            </p>
+          )}
           {changes.scope_differs && <p>{t("report.changes.scopeDiffers")}</p>}
           {!changes.method_known && <p>{t("changes.method.unknown")}</p>}
         </div>
@@ -576,7 +589,105 @@ function Appendix({ report, lang }: { report: Report; lang: Language }) {
   );
 }
 
-function Methodology({ sources }: { sources: SourceRow[] }) {
+/** Who verified the domain, when consent was given, and what the active methods did. */
+function Tier2Details({ audit, lang }: { audit: Tier2Audit; lang: Language }) {
+  const { t } = useTranslation();
+  const none = t("report.methodology.tier2.none");
+  const queries = audit.queries;
+  const count = (key: string) => {
+    const value = queries[key];
+    return typeof value === "number" ? formatNumber(value, lang) : none;
+  };
+  const wordlist = queries.wordlist as { name?: string; labels?: number } | undefined;
+  const limit = queries.limit_reached;
+  const method = (name: string) => t(`collectors.${name}` as never, { defaultValue: name });
+  const row = (label: string, value: ReactNode) => (
+    <div className="contents">
+      <dt className="text-secondary">{label}</dt>
+      <dd className="min-w-0">{value}</dd>
+    </div>
+  );
+  const key = (name: string) => t(`report.methodology.tier2.${name}` as never);
+  return (
+    <div className="space-y-2 break-inside-avoid">
+      <h3 className="text-sm font-medium">{key("title")}</h3>
+      <dl className="grid gap-x-6 gap-y-1.5 rounded-lg border p-3 text-xs sm:grid-cols-[12rem_1fr]">
+        {row(key("outcome"), t(`tier2Scan.outcome.${audit.outcome}`))}
+        {row(
+          key("domain"),
+          <span className="font-mono">{audit.verified_domain ?? audit.domain}</span>,
+        )}
+        {row(key("verifiedAt"), formatDateTime(audit.verified_at, lang))}
+        {row(
+          key("verifiedBy"),
+          audit.verified_by ? <span className="font-mono">{audit.verified_by}</span> : none,
+        )}
+        {row(key("consentAt"), formatDateTime(audit.consent_at, lang))}
+        {row(
+          key("recheck"),
+          audit.recheck_ok === null ? none : key(audit.recheck_ok ? "recheckOk" : "recheckFailed"),
+        )}
+        {row(key("methods"), audit.methods.length ? audit.methods.map(method).join(", ") : none)}
+        {row(
+          key("queries"),
+          <span className="tabular-nums">
+            {t("report.methodology.tier2.queriesTotal", { total: count("total") })}
+            {" · "}
+            {[
+              ["dns_bruteforce", "bruteforce"],
+              ["permutation", "permutation"],
+              ["axfr", "axfr"],
+            ]
+              .map(([name, field]) => `${t(`sources.${name}` as never)} ${count(field ?? "")}`)
+              .join(" · ")}
+            {typeof limit === "string" && (
+              <>
+                {" · "}
+                {t("report.methodology.tier2.limitReached", {
+                  limit: t(`tier2Scan.limitReached.${limit}` as never, { defaultValue: limit }),
+                })}
+              </>
+            )}
+          </span>,
+        )}
+        {row(
+          key("duration"),
+          audit.duration_ms === null ? none : formatDuration(audit.duration_ms / 1000, t),
+        )}
+        {wordlist?.name &&
+          row(
+            key("wordlist"),
+            <span className="font-mono">
+              {t("report.methodology.tier2.wordlistValue", {
+                name: wordlist.name,
+                labels: formatNumber(wordlist.labels ?? 0, lang),
+              })}
+            </span>,
+          )}
+        {row(
+          key("limits"),
+          <span className="flex flex-wrap gap-x-4 gap-y-1 font-mono">
+            {Object.entries(audit.limits).map(([name, value]) => (
+              <span key={name}>
+                {name.toUpperCase()}={String(value)}
+              </span>
+            ))}
+          </span>,
+        )}
+      </dl>
+    </div>
+  );
+}
+
+function Methodology({
+  sources,
+  tier2,
+  lang,
+}: {
+  sources: SourceRow[];
+  tier2: Tier2Audit | null | undefined;
+  lang: Language;
+}) {
   const { t } = useTranslation();
   const col = (key: string) => t(`report.methodology.column.${key}` as never);
   const undecided = sources.filter((source) => UNDECIDED.has(source.state));
@@ -588,8 +699,10 @@ function Methodology({ sources }: { sources: SourceRow[] }) {
         <p>{t("report.methodology.intro")}</p>
         <p>{t("report.methodology.passive")}</p>
         <p>{t("report.methodology.light")}</p>
+        {tier2 && <p>{t("report.methodology.active")}</p>}
         <p>{t("report.methodology.excluded")}</p>
       </div>
+      {tier2 && <Tier2Details audit={tier2} lang={lang} />}
       <div className="space-y-2">
         <h3 className="text-sm font-medium">{t("report.methodology.sources")}</h3>
         <Table head={[col("source"), col("tier"), col("state"), col("about")]}>
@@ -684,7 +797,7 @@ export function ReportDocument({
         <Appendix report={report} lang={lang} />
       </Section>
       <Section id="report-methodology" number={next()} title={t("report.section.methodology")}>
-        <Methodology sources={report.sources} />
+        <Methodology sources={report.sources} tier2={report.scope.tier2} lang={lang} />
       </Section>
       <footer className="mt-10 border-t pt-3 text-xs text-secondary">
         {t("report.footer", {

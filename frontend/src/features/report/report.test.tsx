@@ -43,6 +43,50 @@ describe.each(["tr", "en"] as const)("report in %s", (lang) => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
+  it("documents a Tier 2 scan in the methodology and the tier change", async () => {
+    const html = await render(
+      {
+        ...reportFixture,
+        scope: {
+          ...reportFixture.scope,
+          allowed_tier: 2,
+          tier2: {
+            domain: "example.com",
+            verified_domain: "example.com",
+            verified_at: "2026-11-20T09:00:00Z",
+            verified_by: "ns1.example.net",
+            consent_at: "2026-11-27T15:49:00Z",
+            recheck_at: "2026-11-27T15:50:00Z",
+            recheck_ok: true,
+            recheck_error: null,
+            outcome: "completed",
+            methods: ["dns_bruteforce", "permutation", "axfr"],
+            queries: {
+              bruteforce: 900,
+              permutation: 300,
+              axfr: 2,
+              total: 1202,
+              limit_reached: null,
+            },
+            limits: { tier2_dns_qps: 20 },
+            duration_ms: 65_000,
+            stopped: false,
+            finalized_at: "2026-11-27T15:51:05Z",
+          },
+        },
+      },
+      lang,
+    );
+    expect(html).not.toMatch(RAW_KEY);
+    expect(html).toContain(text.methodology.tier2.title);
+    expect(html).toContain(text.methodology.active);
+    expect(html).toContain("ns1.example.net");
+    expect(html).toContain("TIER2_DNS_QPS=20");
+    expect(html).toMatch(/1[.,]202/);
+    expect(html).toContain(lang === "tr" ? "1 dk 5 sn" : "1 min 5 s");
+    expect(html).toContain("Tier 1 → Tier 2");
+  });
+
   it("uses the report language for rule texts and the executive summary", async () => {
     const html = await render(reportFixture, lang);
     const finding = reportFixture.findings[0]!;
