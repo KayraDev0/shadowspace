@@ -2,12 +2,19 @@ import uuid
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.analyzers.grading import Grade, GradeReason, LimitKind
 from app.collectors.base import RunStatus
 from app.core.validation import DomainError
-from app.models.enums import AssetType, Confidence, InvestigationStatus, RelationType, Severity
+from app.models.enums import (
+    AssetType,
+    Confidence,
+    InvestigationStatus,
+    RelationType,
+    Severity,
+    Tier2Outcome,
+)
 from app.schemas.verification import Tier2AuditOut
 
 
@@ -50,6 +57,14 @@ class InvestigationSummary(BaseModel):
     progress: int
     created_at: datetime
     finished_at: datetime | None
+    # Sample data from `make tier2-demo SAVE=1`, never a real scan.
+    is_demo: bool = False
+
+    @field_validator("is_demo", mode="before")
+    @classmethod
+    def _unsaved_rows_are_not_demos(cls, value: object) -> bool:
+        # The column default only applies on insert; a row not yet flushed reads None.
+        return value is True
 
 
 class InvestigationListItem(InvestigationSummary):
@@ -88,11 +103,20 @@ class SubdomainProgress(BaseModel):
     resolved: int = 0
 
 
+class Tier2Live(BaseModel):
+    """Tier 2 state while a scan runs: `denied` as soon as the start-of-scan re-check failed."""
+
+    outcome: Tier2Outcome
+    recheck_error: str | None = None
+
+
 class InvestigationProgress(BaseModel):
     status: InvestigationStatus
     progress: int
     collectors: list[CollectorState]
     subdomains: SubdomainProgress
+    # Only for scans started with Tier 2.
+    tier2: Tier2Live | None = None
 
 
 class CoverageOut(BaseModel):

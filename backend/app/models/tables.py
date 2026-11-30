@@ -15,6 +15,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
     text,
 )
@@ -78,6 +79,9 @@ class Investigation(Base):
         DateTime(timezone=True), server_default=func.now(), index=True
     )
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Written only by `make tier2-demo SAVE=1` against local fake nameservers; the API never
+    # sets it, and the names it uses (`.test`) fail input validation.
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class Asset(Base):

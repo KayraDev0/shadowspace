@@ -4,7 +4,7 @@ from collections.abc import Sequence
 
 from app.collectors.base import BaseCollector
 from app.models import Investigation
-from app.schemas.api import CollectorState, InvestigationProgress, SubdomainProgress
+from app.schemas.api import CollectorState, InvestigationProgress, SubdomainProgress, Tier2Live
 
 # The collector whose `stats` describe subdomain discovery and verification.
 VERIFIER = "subdomain_dns"
@@ -23,7 +23,9 @@ def collector_states(
 
 
 def build_progress(
-    investigation: Investigation, collectors: Sequence[BaseCollector]
+    investigation: Investigation,
+    collectors: Sequence[BaseCollector],
+    tier2: Tier2Live | None = None,
 ) -> InvestigationProgress:
     states = collector_states(investigation, collectors)
     stats = next((s.stats for s in states if s.name == VERIFIER), {})
@@ -32,4 +34,5 @@ def build_progress(
         progress=investigation.progress,
         collectors=states,
         subdomains=SubdomainProgress.model_validate(stats),
+        tier2=tier2,
     )
