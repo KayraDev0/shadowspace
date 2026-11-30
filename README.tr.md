@@ -129,13 +129,21 @@ Sık karşılaşılan sorunlar:
 |---|---|---|
 | 0 — Pasif | Yalnızca üçüncü taraf veriler, hedefle hiçbir temas yok | ✅ Açık |
 | 1 — Hafif temas | DNS çözümleme; host başına bir TLS el sıkışması (kesilirse bir kez tekrarlanır) ve en fazla 6 HTTP isteği | ✅ Açık |
-| 2 — Aktif | DNS brute-force, permütasyon, ad sunucusu başına bir AXFR denemesi | ❌ Kapalı; yalnızca doğrulanmış alan adlarında, tarama başına seçilir |
+| 2 — Aktif | DNS brute-force, permütasyon, ad sunucusu başına bir AXFR denemesi | ❌ Kapalı; tarama başına seçilir ve onaylanır (`TIER2_REQUIRE_VERIFICATION=true` ise yalnızca doğrulanmış alan adlarında) |
 
 ShadowSpace port taraması, dizin brute-force'u, crawling veya istismar (exploit) **yapmaz**;
 Tier 2'de de yapmaz.
 
 ### Tier 2 (aktif keşif)
-Tier 2 yalnızca aşağıdakilerin **hepsi** sağlandığında çalışır; API ve worker ayrı ayrı denetler:
+**Sahiplik doğrulaması varsayılan olarak isteğe bağlıdır.** `TIER2_REQUIRE_VERIFICATION=false`
+(varsayılan) iken Tier 2 her alan adında başlatılabilir: taramada yine Tier 2 seçilmeli ve onay
+kutusu işaretlenmelidir; kapsam taranan ad ve altıdır, tüm sınırlar geçerlidir, aynı kayıtlı alan
+adında aynı anda tek Tier 2 taraması çalışır, denetim kaydı ve rapor *"doğrulanmadı"* yazar.
+**Hedefle ilgili tüm yasal sorumluluk size aittir** (bkz.
+[Yasal uyarı / Yetkili kullanım](#️-yasal-uyarı--yetkili-kullanım)).
+
+`TIER2_REQUIRE_VERIFICATION=true` iken Tier 2 yalnızca aşağıdakilerin **hepsi** sağlandığında
+çalışır; API ve worker ayrı ayrı denetler:
 1. Alan adı (veya bir üst adı) *Ayarlar → Doğrulanmış alan adları* sayfasında doğrulanmıştır:
    `_shadowspace-challenge.<alan adı>` TXT `"shadowspace-verify=<token>"` kaydını yayınlayıp
    *Doğrula*'ya basın. Kayıt doğrudan zone'un yetkili ad sunucularından okunur (yalnızca genel
@@ -153,6 +161,11 @@ Tier 2 yalnızca aşağıdakilerin **hepsi** sağlandığında çalışır; API 
 > bulunan alan adlarında kullanın. TXT kaydı zone üzerindeki denetimi gösterir, hukuki yetki
 > değildir. Bkz. [Yasal uyarı / Yetkili kullanım](#️-yasal-uyarı--yetkili-kullanım).
 
+**Doğrulamasız (varsayılan):** *Yeni tarama* ekranında alan adını girip *Tier 2*'yi seçin (*"Sahiplik
+doğrulanmadı — tüm sorumluluk sizde"* notuyla görünür), onay penceresindeki uyarıyı okuyun, kutuyu
+işaretleyip başlatın. Aşağıdaki 5–7. adımlar geçerlidir; 1–4 ve 8. adımlar yalnızca
+`TIER2_REQUIRE_VERIFICATION=true` iken (ya da yine de doğrulama kaydı tutmak isterseniz) gerekir.
+
 1. *Ayarlar → Doğrulanmış alan adları → Yönet* sayfasını açın, alan adını girip *Alan adı ekle*'ye
    basın.
 2. Sayfa TXT kaydını **yalnızca bir kez** gösterir: ad `_shadowspace-challenge.<alan adı>`, değer
@@ -163,8 +176,9 @@ Tier 2 yalnızca aşağıdakilerin **hepsi** sağlandığında çalışır; API 
    ada yalnızca `_shadowspace-challenge` yazın. Yayılma birkaç dakika sürebilir.
 4. *Doğrula*'ya basın. Başarısız olursa satırda nedeni anlaşılır biçimde yazar (kayıt henüz
    görünmüyor, herkese açık ad sunucusu yok, …); bekleyip tekrar deneyin.
-5. *Yeni tarama* ekranında alan adını girip *Tier 2*'yi seçin. Doğrulanmamış, süresi dolmuş veya
-   iptal edilmiş alan adında seçenek kilitlidir ve doğrulama sayfasına bağlantı verir.
+5. *Yeni tarama* ekranında alan adını girip *Tier 2*'yi seçin. `TIER2_REQUIRE_VERIFICATION=true`
+   iken doğrulanmamış, süresi dolmuş veya iptal edilmiş alan adında seçenek kilitlidir ve doğrulama
+   sayfasına bağlantı verir.
 6. Onay penceresi yöntemleri (brute-force, permütasyon, AXFR), olası sorgu sayısını, hız sınırını
    ve süre tahminini gösterir. Sahiplik/izin kutusu işaretlenmeden tarama başlamaz.
 7. Tarama sürerken sayfada *Aktif tarama (Tier 2)* bandı ve *Durdur* düğmesi (onay ister) görünür;
@@ -362,6 +376,7 @@ Ayarlar ortam değişkenlerinden veya `.env`'den okunur; bkz. `backend/app/core/
 | `SUBDOMAIN_CACHE_TTL_S` | `86400` | Kaynak sonuçlarının önbellekte kalma süresi (0 kapatır) |
 | `SUBDOMAIN_MAX` | `10000` | Tarama başına tutulan ve doğrulanan en fazla alt alan adı |
 | `HTTP_HOST_LIMIT` | `100` | Tarama başına temas edilen en fazla host (TLS ve HTTP) |
+| `TIER2_REQUIRE_VERIFICATION` | `false` | `true`: Tier 2 yalnızca sahipliği doğrulanmış alan adlarında. `false`: doğrulama aranmaz; hedefle ilgili sorumluluk tamamen sizde |
 | `HTTP_MAX_RESPONSE_BYTES` | `5000000` | Yanıt boyutu sınırı; incelenen sayfalar burada kesilir |
 | `PROJECT_URL` | `https://github.com/KayraDev0/shadowspace` | User-Agent'ta gönderilir |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Kabul edilen `Host` başlıkları (DNS rebinding koruması) |
@@ -422,9 +437,10 @@ kullanım koşullarına uymaktan yalnızca kullanıcılar sorumludur.
 
 **Tier 2 (aktif keşif)** hedefin ad sunucularına çok sayıda DNS sorgusu ve zone transferi isteği
 gönderir. Yalnızca sahibi olduğunuz veya test etmek için **yazılı** izniniz bulunan alan adlarında
-ve o iznin kapsamı içinde kullanın. DNS TXT doğrulaması zone üzerindeki denetimi yalnızca belirli
-bir anda gösterir, hukuki bir yetki değildir; onay kutusunu işaretlemek böyle bir yetkiniz
-olduğunu beyan etmektir. İzinsiz aktif keşif ülkenizde suç olabilir ve hizmet sağlayıcınızın
+ve o iznin kapsamı içinde kullanın. Varsayılan olarak (`TIER2_REQUIRE_VERIFICATION=false`)
+ShadowSpace Tier 2'den önce sahipliği **denetlemez**: onay kutusunu işaretlemek bu izne sahip
+olduğunuzu beyan etmektir ve sorumluluk yalnızca sizindir. Doğrulama zorunlu olsa bile DNS TXT
+kaydı zone üzerindeki denetimi yalnızca belirli bir anda gösterir, hukuki bir yetki değildir. İzinsiz aktif keşif ülkenizde suç olabilir ve hizmet sağlayıcınızın
 koşullarını ihlal edebilir. Denetim kaydını ve yazılı izninizi birlikte saklayın. Port taraması,
 dizin taraması, crawling ve istismar ShadowSpace'in parçası değildir.
 

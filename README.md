@@ -122,13 +122,21 @@ Available now:
 |---|---|---|
 | 0 — Passive | Third-party data only, no contact with the target | ✅ On |
 | 1 — Light touch | DNS resolution; per host one TLS handshake (retried once if cut off) and at most 6 HTTP requests | ✅ On |
-| 2 — Active | DNS brute-force, permutations, one AXFR attempt per nameserver | ❌ Off; only for verified domains, chosen per scan |
+| 2 — Active | DNS brute-force, permutations, one AXFR attempt per nameserver | ❌ Off; chosen and confirmed per scan (only for verified domains with `TIER2_REQUIRE_VERIFICATION=true`) |
 
 ShadowSpace does **not** perform port scanning, directory brute-forcing, crawling or exploitation —
 not in Tier 2 either.
 
 ### Tier 2 (active discovery)
-Tier 2 runs only when **all** of these hold, checked by the API and again by the worker:
+**Ownership verification is optional by default.** With `TIER2_REQUIRE_VERIFICATION=false`
+(the default) Tier 2 can be started on any domain: the scan must still ask for Tier 2 and tick
+the consent box, the scope is the scanned name and the names below it, all limits apply, only
+one Tier 2 scan per registrable domain runs at a time, and the audit record and report say
+*"not verified"*. **You alone are legally responsible for the target** (see
+[Legal / Authorized use](#️-legal--authorized-use)).
+
+With `TIER2_REQUIRE_VERIFICATION=true`, Tier 2 runs only when **all** of these hold, checked by
+the API and again by the worker:
 1. The domain (or a parent of it) is verified under *Settings → Verified domains*: publish
    `_shadowspace-challenge.<domain>` TXT `"shadowspace-verify=<token>"` and press *Verify*. The
    record is read straight from the zone's authoritative nameservers (public addresses only;
@@ -146,6 +154,11 @@ Tier 2 runs only when **all** of these hold, checked by the API and again by the
 > record proves control of the zone, not legal authorisation. See
 > [Legal / Authorized use](#️-legal--authorized-use).
 
+**Without verification (default):** on *New investigation* enter the domain, choose *Tier 2*
+(marked *"Ownership not verified — you carry full responsibility"*), read the warning in the
+confirmation dialog, tick the box and start. Steps 5–7 below apply; steps 1–4 and 8 only matter
+with `TIER2_REQUIRE_VERIFICATION=true` (or to record a verification anyway).
+
 1. Open *Settings → Verified domains → Manage*, enter the domain and press *Add domain*.
 2. The page shows the TXT record **once**: name `_shadowspace-challenge.<domain>` and value
    `shadowspace-verify=<token>`, each with a copy button. Save the value now; only its hash is
@@ -155,8 +168,9 @@ Tier 2 runs only when **all** of these hold, checked by the API and again by the
    themselves only want `_shadowspace-challenge`. Propagation can take a few minutes.
 4. Press *Verify*. If it fails, the row says why in plain words (record not found yet, no public
    nameserver, …); wait and try again.
-5. On *New investigation* enter the domain and choose *Tier 2*. For an unverified, expired or
-   revoked domain the option is locked and links to the verification page.
+5. On *New investigation* enter the domain and choose *Tier 2*. With
+   `TIER2_REQUIRE_VERIFICATION=true`, the option is locked for an unverified, expired or revoked
+   domain and links to the verification page.
 6. The confirmation dialog lists the methods (brute-force, permutations, AXFR), the expected
    number of queries, the rate limit and the estimated duration. The scan starts only after the
    ownership/permission box is ticked.
@@ -352,6 +366,7 @@ Settings are read from environment variables or `.env`; see `backend/app/core/co
 | `SUBDOMAIN_CACHE_TTL_S` | `86400` | How long source results are cached (0 disables) |
 | `SUBDOMAIN_MAX` | `10000` | Most subdomains kept and verified per investigation |
 | `HTTP_HOST_LIMIT` | `100` | Most hosts contacted (TLS and HTTP) per investigation |
+| `TIER2_REQUIRE_VERIFICATION` | `false` | `true`: Tier 2 only on domains with verified ownership. `false`: no verification; you alone are responsible for the target |
 | `HTTP_MAX_RESPONSE_BYTES` | `5000000` | Response size limit; inspected pages are cut there |
 | `PROJECT_URL` | `https://github.com/KayraDev0/shadowspace` | Sent in the User-Agent |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Accepted `Host` headers (DNS rebinding protection) |
@@ -411,9 +426,11 @@ applicable laws and the terms of service of the data sources used.
 
 **Tier 2 (active discovery)** sends many DNS queries and zone transfer requests to the target's
 nameservers. Use it only for domains you own or have **written** permission to test, and only
-within the scope of that permission. The DNS TXT verification shows control of the zone at one
-point in time; it is not a legal authorisation, and ticking the confirmation box is your
-statement that you have one. Unauthorised active reconnaissance may be illegal in your country
+within the scope of that permission. By default (`TIER2_REQUIRE_VERIFICATION=false`) ShadowSpace does
+**not** check ownership before Tier 2: ticking the confirmation box is your statement that you
+have that permission, and you alone are responsible for it. Even when required, the DNS TXT
+verification only shows control of the zone at one point in time; it is not a legal
+authorisation. Unauthorised active reconnaissance may be illegal in your country
 and may breach your provider's terms. Keep the audit record and your written permission
 together. Port scanning, directory scanning, crawling and exploitation are not part of
 ShadowSpace.
