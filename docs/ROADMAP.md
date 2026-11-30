@@ -1,6 +1,6 @@
 # ShadowSpace Roadmap
 
-## Aşama 1 — Temel + Domain / DNS / Email  ✅ Tamamlandı
+## Aşama 1 — Temel + Domain / DNS / Email  
 - Proje iskeleti, veri modeli, tier sistemi, girdi doğrulama
 - RDAP/WHOIS (Tier 0), DNS (A, AAAA, MX, NS, TXT, CAA, SOA, DNSSEC) (Tier 1)
 - SPF, DMARC, DKIM (yaygın selector'lar), MTA-STS, TLS-RPT
@@ -10,7 +10,7 @@
 - Bilinen sınırlar: `iana.org` gibi kayıt kaynağının kendisi olan hedeflerde Tier 0 kayıt sorgusu engellenir;
   bazı ccTLD WHOIS sunucuları (ör. özel sorgu biçimi isteyenler) ayrıştırılamayabilir
 
-## Aşama 2 — Subdomain Discovery  ✅ Tamamlandı
+## Aşama 2 — Subdomain Discovery  
 - Tier 0: crt.sh, Certspotter, Subfinder (pasif), Wayback, AlienVault OTX, HackerTarget
 - Tier 1: DNS çözümleme, wildcard DNS tespiti
 - Redis + ARQ iş kuyruğu, canlı ilerleme (SSE)
@@ -26,7 +26,7 @@
 - Bilinen sınırlar: tek worker varsayımı; worker kod değişikliğinde yeniden yüklenmez;
   wildcard ile aynı adrese giden gerçek kayıt `wildcard` görünür
 
-## Aşama 3 — SSL + Technology + Exposure  ✅ Tamamlandı
+## Aşama 3 — SSL + Technology + Exposure  
 - Ekran kontrolü yapıldı (2026-11-27); sonraki düzeltmeler: kullanılmayan TLS'te
   doğrulanan host sayısı, SSL sayaçları, CNAME yoksa takeover notu yok, "Açık portlar" adı
 - Arayüz: SSL, Web güvenliği, Teknolojiler, Açık portlar sayfaları; takeover uyarısı; Genel
@@ -66,7 +66,7 @@
 - Subdomain takeover adayları (dangling CNAME)
 - SSRF koruması public API'ye taşındı (`AsyncBaseTransport` + `sni_hostname`) ✅
 
-## Aşama 4 — Digital Footprint Graph  ✅ Tamamlandı
+## Aşama 4 — Digital Footprint Graph  
 - Her kural `affects` bildirir; bulgular `evidence.affected_asset_ids` ile varlıklarına bağlanır
   (eski taramalarda adla eşleme, arayüzde "eski tarama" notu)
 - `GET /investigations/{id}/graph`: ince düğüm/kenar, kayıt ve sertifika kenarları kökten dışarı,
@@ -86,7 +86,7 @@
   varsayılan gizli; "Aynı IP'deki host'ları grupla" anahtarı; kök cyan dış halka. vulnweb.com
   varsayılan görünümde çakışan/taşan etiket 0. Görsel kontrol yapıldı
 
-## Aşama 5 — Değişiklik Takibi + Raporlama  ✅ Tamamlandı (2026-11-27)
+## Aşama 5 — Değişiklik Takibi + Raporlama  
 - Snapshot diff ("son taramadan beri ne değişti"): varsayılan olarak iki tarama da güncel
   kurallarla yeniden değerlendirilir; karşılaştırılamayanlar ayrı işaretlenir
 - Collector durumları `facts_version` taşır (yöntem değişikliğini ayırt etmek için)
@@ -95,7 +95,7 @@
   "Değişiklikleri göster", `/investigations/:id/report` (açık tema, A4) ve Raporlar listesi;
   isteğe bağlı `make report-check` (headless Chromium ile PDF)
 
-## Aşama 6 — Sahiplik Doğrulama + Tier 2 (opsiyonel)  ✅ Tamamlandı (2026-11-30)
+## Aşama 6 — Sahiplik Doğrulama + Tier 2 (opsiyonel)  
 - DNS TXT doğrulaması
 - DNS brute-force / permütasyon (varsayılan kapalı, rate limitli)
 - AXFR denemesi (ad sunucusu başına bir kez) ve DNS-003 kuralı
