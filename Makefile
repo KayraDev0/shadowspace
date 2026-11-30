@@ -1,4 +1,4 @@
-.PHONY: up dev worker migrate test lint fmt types report-check tier2-demo
+.PHONY: up dev worker migrate test perf lint fmt types report-check tier2-demo
 
 # Full stack in Docker (same as the README quick start).
 up:
@@ -20,6 +20,10 @@ dev:
 test:
 	cd backend && uv run pytest -q --tb=short
 	cd frontend && npm run test
+
+# Wall-clock performance checks; left out of `make test` because timing depends on the machine.
+perf:
+	cd backend && uv run pytest -q --tb=short -m perf -s
 
 lint:
 	cd backend && uv run ruff check . && uv run ruff format --check . && uv run mypy app
