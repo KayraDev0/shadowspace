@@ -55,6 +55,7 @@ async def context_factory(settings: Settings, redis: Redis) -> AsyncIterator[Con
             nameservers=nameservers,
             tier2_limits=tier2_limits,
             tier2_wordlist=wordlist,
+            tier2_require_verification=settings.tier2_require_verification,
         )
 
     try:

@@ -235,6 +235,19 @@ async def eligibility(session: AsyncSession, target: DomainTarget) -> Eligibilit
     return Eligibility(False, "tier2_not_verified", None)
 
 
+def unverified_grant(target: DomainTarget, consent_at: datetime) -> Tier2Grant:
+    """TIER2_REQUIRE_VERIFICATION=false: consent only, scoped to the scanned name."""
+    return Tier2Grant(
+        verification_id=None,
+        domain=target.fqdn,
+        verified_at=None,
+        expires_at=None,
+        checked_at=_now(),
+        verified_by="",
+        consent_at=consent_at,
+    )
+
+
 @dataclass(frozen=True)
 class Recheck:
     grant: Tier2Grant | None

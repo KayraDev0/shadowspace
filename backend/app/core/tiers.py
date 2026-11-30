@@ -38,16 +38,24 @@ class Tier2ScopeError(Exception):
 
 @dataclass(frozen=True)
 class Tier2Grant:
-    """A verification that passed its re-check right before this scan's Tier 2 work."""
+    """Permission for this scan's Tier 2 work.
 
-    verification_id: UUID
-    # The verified name; Tier 2 may only touch it and the names below it.
+    Verified: a verification that passed its re-check right before the Tier 2 work.
+    Unverified (TIER2_REQUIRE_VERIFICATION=false): only the user's consent; the scope is then
+    the scanned name. Either way Tier 2 may only touch `domain` and the names below it.
+    """
+
+    verification_id: UUID | None
     domain: str
-    verified_at: datetime
-    expires_at: datetime
+    verified_at: datetime | None
+    expires_at: datetime | None
     checked_at: datetime
     verified_by: str
     consent_at: datetime
+
+    @property
+    def verified(self) -> bool:
+        return self.verification_id is not None
 
     def covers(self, name: str) -> bool:
         return in_domain(name, self.domain)
@@ -72,10 +80,10 @@ def ensure_collector_allowed(
     if tier < Tier.ACTIVE:
         return
     if grant is None:
-        raise TierNotAllowedError("tier 2 requires verified domain ownership")
+        raise TierNotAllowedError("tier 2 requires a grant (consent, and verification if required)")
     if target is None or not grant.covers(target):
-        raise TierNotAllowedError("tier 2 target is outside the verified domain")
-    if now is None or now >= grant.expires_at:
+        raise TierNotAllowedError("tier 2 target is outside the granted domain")
+    if grant.verified and (now is None or grant.expires_at is None or now >= grant.expires_at):
         raise TierNotAllowedError("tier 2 domain verification has expired")
 
 

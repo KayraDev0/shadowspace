@@ -72,13 +72,14 @@ async def create_investigation(
         raise HTTPException(status_code=422, detail=detail) from exc
     tier = body.allowed_tier
     if tier >= Tier.ACTIVE:
-        # The UI is not trusted: consent and verification are checked here, and the TXT
-        # record once more when the scan starts.
+        # The UI is not trusted: consent (and verification, when required) is checked
+        # here, and the TXT record once more when the scan starts.
         if not body.tier2_consent:
             raise _forbidden("tier2_consent_required")
-        found = await verification.eligibility(session, target)
-        if not found.eligible:
-            raise _forbidden(found.reason or "tier2_not_verified")
+        if settings.tier2_require_verification:
+            found = await verification.eligibility(session, target)
+            if not found.eligible:
+                raise _forbidden(found.reason or "tier2_not_verified")
     investigation = Investigation(
         domain=target.fqdn,
         registrable_domain=target.registrable_domain,
@@ -94,7 +95,10 @@ async def create_investigation(
                     investigation.id,
                     target.fqdn,
                     datetime.now(UTC),
-                    tier2_limits_from(settings).as_dict(),
+                    {
+                        **tier2_limits_from(settings).as_dict(),
+                        "tier2_require_verification": settings.tier2_require_verification,
+                    },
                 )
             )
         await session.commit()

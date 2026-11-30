@@ -60,7 +60,10 @@ class Settings(BaseSettings):
     # Most names kept and verified per investigation.
     subdomain_max: int = 10_000
 
-    # Tier 2 (active discovery). Only ever used for domains whose ownership was verified.
+    # Tier 2 (active discovery), only in scans that ask for it with the consent box ticked.
+    # True: only on domains whose ownership was verified (DNS TXT, re-read at scan start).
+    # False (default): no verification; the user alone is responsible for the target.
+    tier2_require_verification: bool = False
     # Queries per second over all Tier 2 DNS traffic of one scan, on top of DNS_CONCURRENCY.
     tier2_dns_qps: float = 20.0
     # Most Tier 2 queries (brute-force, permutations, wildcard probes, zone transfers).

@@ -51,6 +51,8 @@ class Tier2Env:
     zones: list[FakeZone]
     http: HttpClient
     limits: Tier2Limits = field(default_factory=lambda: Tier2Limits(qps=20000.0))
+    # TIER2_REQUIRE_VERIFICATION; most safety tests run with it on.
+    require_verification: bool = True
     clients: list[httpx.AsyncClient] = field(default_factory=list)
 
     @property
@@ -59,7 +61,12 @@ class Tier2Env:
 
     def context(self, target: DomainTarget, allowed_tier: int) -> InvestigationContext:
         ctx = fake_context(self.http, self.open_ns, [self.open_ns, self.closed_ns], target.fqdn)
-        return replace(ctx, allowed_tier=allowed_tier, tier2_limits=self.limits)
+        return replace(
+            ctx,
+            allowed_tier=allowed_tier,
+            tier2_limits=self.limits,
+            tier2_require_verification=self.require_verification,
+        )
 
     def runner(
         self,
@@ -75,7 +82,7 @@ class Tier2Env:
 
     def client(self, runner: InvestigationRunner | None = None) -> httpx.AsyncClient:
         runner = runner or self.runner()
-        app = create_app(Settings())
+        app = create_app(Settings(tier2_require_verification=self.require_verification))
         app.state.sessions = self.sessions
         app.state.collectors = runner.collectors
         app.state.queue = InlineQueue(runner)

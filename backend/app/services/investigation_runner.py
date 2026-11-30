@@ -38,7 +38,7 @@ from app.models.enums import AssetType, InvestigationStatus, Tier2Outcome
 from app.services import tier2_audit
 from app.services.context import ContextFactory
 from app.services.registry import for_tier
-from app.services.verification import recheck_for_scan
+from app.services.verification import Recheck, recheck_for_scan, unverified_grant
 
 log = structlog.get_logger()
 
@@ -229,7 +229,7 @@ class InvestigationRunner:
     async def _prepare_tier2(
         self, investigation_id: uuid.UUID, ctx: InvestigationContext
     ) -> InvestigationContext:
-        """Re-read the TXT record; only a passing check gives the scan a Tier 2 session."""
+        """Re-read the TXT record (when verification is required); then a Tier 2 session."""
         async with self.sessions() as session:
             audit = await tier2_audit.load(session, investigation_id)
             if audit is None or audit.finalized_at is not None or ctx.nameservers is None:
@@ -239,8 +239,15 @@ class InvestigationRunner:
                 elif audit.finalized_at is not None:
                     refused = "tier2_audit_closed"
                 return replace(ctx, tier2_denied=refused)
-            recheck = await recheck_for_scan(session, ctx.nameservers, ctx.target, audit.consent_at)
-            tier2_audit.apply_recheck(audit, recheck)
+            if ctx.tier2_require_verification:
+                recheck = await recheck_for_scan(
+                    session, ctx.nameservers, ctx.target, audit.consent_at
+                )
+                tier2_audit.apply_recheck(audit, recheck)
+            else:
+                # TIER2_REQUIRE_VERIFICATION=false: the user's consent alone; nothing to re-read.
+                grant = unverified_grant(ctx.target, audit.consent_at)
+                recheck = Recheck(grant, None, grant.checked_at)
             denied: str | None = recheck.error
             wordlists = None
             if recheck.grant is not None:
@@ -290,6 +297,7 @@ class InvestigationRunner:
             queries={
                 **dict(budget.counts),
                 "total": budget.total,
+                "verified": ctx.tier2.grant.verified,
                 "limit_reached": budget.exhausted.value if budget.exhausted else None,
                 "collectors": {r.name: r.status.value for r in tier2_runs},
                 "wordlist": {
@@ -299,7 +307,10 @@ class InvestigationRunner:
                     "labels": len(ctx.tier2.wordlist.labels),
                 },
             },
-            limits=ctx.tier2_limits.as_dict(),
+            limits={
+                **ctx.tier2_limits.as_dict(),
+                "tier2_require_verification": ctx.tier2_require_verification,
+            },
             duration_ms=duration_ms,
             stopped=ctx.stop.is_set(),
         )

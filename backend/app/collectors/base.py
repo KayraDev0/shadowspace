@@ -159,6 +159,8 @@ class InvestigationContext:
     # Finds authoritative nameservers (ownership re-check, AXFR); None: none may be asked.
     nameservers: NameserverLocator | None = None
     tier2_limits: Tier2Limits = field(default_factory=Tier2Limits)
+    # TIER2_REQUIRE_VERIFICATION; safe default for contexts built outside the app.
+    tier2_require_verification: bool = True
     tier2_wordlist: str | None = None
     # Set when the user asked to stop the scan.
     stop: asyncio.Event = field(default_factory=asyncio.Event)

@@ -98,13 +98,18 @@ async def tier2_eligibility(
         )
         is not None
     )
+    required = settings.tier2_require_verification
+    # Without the requirement Tier 2 is always possible; a verification is only shown.
+    eligible = found.eligible or not required
     return Tier2Eligibility(
         domain=target.fqdn,
-        eligible=found.eligible,
-        reason=found.reason,
+        eligible=eligible,
+        reason=found.reason if required else None,
         verification=_out(found.verification) if found.verification else None,
-        estimate=estimate(settings) if found.eligible else None,
+        estimate=estimate(settings) if eligible else None,
         busy=busy,
+        verification_required=required,
+        verified=found.eligible,
     )
 
 

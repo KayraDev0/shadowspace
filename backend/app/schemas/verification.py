@@ -62,6 +62,10 @@ class Tier2Eligibility(BaseModel):
     estimate: Tier2Estimate | None
     # Another Tier 2 scan of the same registrable domain is pending or running.
     busy: bool
+    # TIER2_REQUIRE_VERIFICATION; when false Tier 2 runs on any domain at the user's risk.
+    verification_required: bool = True
+    # A valid verification covers the domain (whether or not one is required).
+    verified: bool = False
 
 
 class Tier2AuditOut(BaseModel):

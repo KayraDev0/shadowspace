@@ -242,7 +242,7 @@ def _grant(domain: str = "example.com", **changes: Any) -> Tier2Grant:
 def test_tier2_runs_only_with_a_grant_covering_the_target() -> None:
     now = datetime.now(UTC)
     ensure_collector_allowed(2, allowed_tier=2, grant=_grant(), target="a.example.com", now=now)
-    with pytest.raises(TierNotAllowedError, match="verified domain ownership"):
+    with pytest.raises(TierNotAllowedError, match="requires a grant"):
         ensure_collector_allowed(2, allowed_tier=2, grant=None, target="example.com", now=now)
     with pytest.raises(TierNotAllowedError, match="exceeds"):
         ensure_collector_allowed(2, allowed_tier=1, grant=_grant(), target="example.com", now=now)
