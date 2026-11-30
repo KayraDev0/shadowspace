@@ -8,8 +8,9 @@ ShadowSpace collects publicly available information about a domain (WHOIS/RDAP, 
 certificates, subdomains, email security, technologies), explains every finding in plain
 language, prioritizes risks, and visualizes the domain's digital footprint as an interactive graph.
 
-**Status:** 🚧 Early development — Phase 1 (domain, DNS, e-mail), Phase 2 (subdomain discovery)
-and Phase 3 (TLS, web, exposure and takeover candidates, with their pages) are implemented.
+**Status:** ✅ All roadmap phases (1–6) are complete — domain, DNS and e-mail; subdomain discovery;
+TLS, web, exposure and takeover candidates; the footprint graph; change tracking and reports; and
+optional Tier 2 active discovery. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Quick start (recommended)
 Requirements: Docker with Docker Compose v2.24 or newer.

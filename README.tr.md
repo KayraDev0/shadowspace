@@ -8,9 +8,9 @@ ShadowSpace bir alan adı hakkında herkese açık bilgileri toplar (WHOIS/RDAP,
 alt alan adları, e-posta güvenliği, teknolojiler), her bulguyu sade bir dille açıklar, riskleri
 önceliklendirir ve alan adının dijital ayak izini interaktif bir grafik olarak gösterir.
 
-**Durum:** 🚧 Erken geliştirme aşamasında — Aşama 1 (alan adı, DNS, e-posta), Aşama 2 (alt alan
-adı keşfi) ve Aşama 3 (TLS, web, açıkta kalan servisler ve ele geçirme adayları, sayfalarıyla
-birlikte) tamamlandı.
+**Durum:** ✅ Yol haritasındaki tüm aşamalar (1–6) tamamlandı — alan adı, DNS ve e-posta; alt alan
+adı keşfi; TLS, web, açık portlar ve ele geçirme adayları; dijital ayak izi grafiği; değişiklik
+takibi ve raporlar; isteğe bağlı Tier 2 aktif keşif. Bkz. [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Hızlı başlangıç (önerilen)
 Gereksinimler: Docker ve Docker Compose v2.24 veya üzeri.
