@@ -81,7 +81,11 @@ def demo_zones() -> list[FakeZone]:
         child = FakeZone(f"{label}.{DEMO_DOMAIN}")
         child.add(f"{label}.{DEMO_DOMAIN}", "A", address)
         delegated.append(child)
-    return [zone, *delegated]
+    # The registrable domain: the DNS step and the wildcard check also ask about it.
+    parent = FakeZone(DEMO_TARGET.registrable_domain)
+    parent.add(DEMO_TARGET.registrable_domain, "NS", f"ns1.{DEMO_DOMAIN}.")
+    parent.add(DEMO_TARGET.registrable_domain, "NS", f"ns2.{DEMO_DOMAIN}.")
+    return [parent, zone, *delegated]
 
 
 def demo_collectors() -> list[BaseCollector]:
@@ -199,7 +203,7 @@ async def save_demo(
             )
 
         runner = InvestigationRunner(sessions, demo_collectors(), context, stop_signal=stop_signal)
-        await _verified(sessions, zones[0], open_ns)
+        await _verified(sessions, zones[1], open_ns)
         with demo_target_allowed():
             tier1 = await _scan(sessions, runner, 1, limits, announce)
             tier2 = await _scan(sessions, runner, 2, limits, announce)
