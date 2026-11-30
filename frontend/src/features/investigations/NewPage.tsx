@@ -96,6 +96,10 @@ function Tier2State({
   if (check.eligible && check.busy) {
     return <span className="block text-xs text-severity-medium">{t("new.busy")}</span>;
   }
+  if (check.eligible && !check.verified) {
+    // TIER2_REQUIRE_VERIFICATION=false: allowed, at the user's risk.
+    return <span className="block text-xs text-severity-medium">{t("new.unverified")}</span>;
+  }
   if (check.eligible) {
     return (
       <span className="block text-xs text-emerald-400">
@@ -230,6 +234,7 @@ export default function NewPage() {
         onOpenChange={setConfirming}
         domain={domain.trim()}
         estimate={check?.estimate}
+        unverified={Boolean(check && !check.verified)}
         starting={create.isPending}
         onConfirm={() => {
           setConfirming(false);

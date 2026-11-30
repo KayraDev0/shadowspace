@@ -225,12 +225,13 @@ export const tr = {
     tier1: "DNS çözümleme gibi, sıradan bir ziyaretçi kadar temas.",
     tier2Title: "Seviye 2 · Aktif",
     tier2:
-      "Brute-force, permütasyon ve AXFR ile aktif alt alan adı keşfi. Sahiplik doğrulaması ve onay gerektirir.",
+      "Brute-force, permütasyon ve AXFR ile aktif alt alan adı keşfi. Açık onay gerektirir; ayara göre sahiplik doğrulaması da istenir.",
     tierLabel: "Toplama seviyesi",
     tier0Note: "Her taramada kullanılır",
     checking: "Doğrulama durumu kontrol ediliyor…",
     enterDomain: "Tier 2 için önce alan adını girin.",
     verifiedUntil: "Doğrulandı · {{date}} tarihine kadar geçerli",
+    unverified: "Sahiplik doğrulanmadı — tüm sorumluluk sizde",
     busy: "Bu alan adı için şu anda bir Tier 2 taraması bekliyor veya çalışıyor.",
     lockedReason: {
       tier2_not_verified:
@@ -1199,7 +1200,7 @@ export const tr = {
       legal:
         "Bu rapor yalnızca sahibi olduğunuz veya değerlendirme izniniz bulunan alan adları için kullanılmalıdır. Bulgular otomatik olarak üretilmiştir ve karar vermeden önce doğrulanmalıdır. Rapor gizli tutulmalı, yetkisiz kişilerle paylaşılmamalıdır.",
       active:
-        "Aktif (Tier 2): Yalnızca sahipliği DNS TXT kaydıyla doğrulanmış alan adlarında ve açık onayla çalışır. Kelime listesiyle brute-force, ad permütasyonu ve ad sunucusu başına tek AXFR denemesi sorgu, hız ve süre sınırları içinde yapılır.",
+        "Aktif (Tier 2): Yalnızca açık onayla çalışır; ayar gerektiriyorsa sahipliği DNS TXT kaydıyla doğrulanmış alan adlarında. Kelime listesiyle brute-force, ad permütasyonu ve ad sunucusu başına tek AXFR denemesi sorgu, hız ve süre sınırları içinde yapılır.",
       tier2: {
         title: "Tier 2 (aktif keşif) bilgileri",
         domain: "Doğrulanan alan adı",
@@ -1209,6 +1210,8 @@ export const tr = {
         recheck: "Tarama başı kontrolü",
         recheckOk: "TXT kaydı yeniden okundu, geçerli",
         recheckFailed: "Geçersiz — Tier 2 çalışmadı",
+        notVerified: "Doğrulanmadı (TIER2_REQUIRE_VERIFICATION=false) — sorumluluk kullanıcıda",
+        skipped: "Atlandı (doğrulama gerekmiyor)",
         outcome: "Sonuç",
         methods: "Yöntemler",
         queries: "Sorgu sayısı",
@@ -1270,6 +1273,9 @@ export const tr = {
     wordlistSource: { bundled: "depoyla gelen", custom: "özel (TIER2_WORDLIST)" },
     scope: "Kapsam: yalnızca {{domain}} ve altındaki adlar.",
     consent: "Bu alan adının sahibi olduğumu veya yazılı test iznim olduğunu onaylıyorum.",
+    unverifiedTitle: "Bu alan adının sahipliği doğrulanmadı",
+    unverified:
+      "Tier 2'yi yalnızca sahibi olduğunuz veya yazılı test izniniz bulunan alan adlarında çalıştırın. İzinsiz aktif keşif ülkenizde suç olabilir; tüm yasal sorumluluk size aittir. Bu onay denetim kaydına yazılır.",
     cancel: "Vazgeç",
     confirm: "Tier 2 taramasını başlat",
     unavailable: "Tahmin alınamadı; yeniden deneyin.",
@@ -1298,6 +1304,7 @@ export const tr = {
       "Tarama başında alan adı doğrulaması yeniden kontrol edildi ve geçersiz çıktı.",
     deniedVerify: "Doğrulamayı kontrol et",
     summary: "Tier 2: {{total}} sorgu · {{duration}}",
+    unverified: "sahiplik doğrulanmadı",
     outcome: {
       pending: "Bekliyor",
       completed: "Tamamlandı",
@@ -1310,7 +1317,7 @@ export const tr = {
   verification: {
     title: "Doğrulanmış alan adları",
     description:
-      "Tier 2 (aktif keşif) yalnızca sahipliğini DNS TXT kaydıyla kanıtladığınız alan adlarında çalışır. Doğrulama 30 gün geçerlidir; her Tier 2 taramasının başında kayıt yeniden okunur.",
+      "Sahipliği DNS TXT kaydıyla kanıtlanan alan adları. TIER2_REQUIRE_VERIFICATION=true iken Tier 2 yalnızca bu alan adlarında çalışır ve kayıt her Tier 2 taramasının başında yeniden okunur; kapalıyken (varsayılan) doğrulama isteğe bağlıdır. Doğrulama 30 gün geçerlidir.",
     back: "Ayarlar",
     add: "Alan adı ekle",
     addTitle: "Yeni alan adı doğrula",

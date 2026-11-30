@@ -81,6 +81,8 @@ const eligibility = (over: Partial<Tier2Eligibility>): Tier2Eligibility => ({
   verification: null,
   estimate: null,
   busy: false,
+  verification_required: true,
+  verified: false,
   ...over,
 });
 
@@ -231,11 +233,50 @@ describe.each(["tr", "en"])("tier 2 screens in %s", (language) => {
     const html = render(NewPage, "/new", "/new?domain=example.com&tier=2", (client) =>
       client.setQueryData(
         ["eligibility", "example.com"],
-        eligibility({ eligible: true, reason: null, verification: verification({}) }),
+        eligibility({
+          eligible: true,
+          reason: null,
+          verification: verification({}),
+          verified: true,
+        }),
       ),
     );
     expect(tier2Radio(html)).toContain("checked");
     expect(tier2Radio(html)).not.toContain("disabled");
+  });
+
+  it("offers Tier 2 without verification when it is not required, with a warning", async () => {
+    await i18n.changeLanguage(language);
+    const html = text(
+      render(NewPage, "/new", "/new?domain=example.com&tier=2", (client) =>
+        client.setQueryData(
+          ["eligibility", "example.com"],
+          eligibility({ eligible: true, reason: null, verification_required: false }),
+        ),
+      ),
+    );
+    expect(tier2Radio(html)).toContain("checked");
+    expect(tier2Radio(html)).not.toContain("disabled");
+    expect(html).toContain(i18n.t("new.unverified"));
+  });
+
+  it("says in the summary when Tier 2 ran without verification", async () => {
+    await i18n.changeLanguage(language);
+    const html = text(
+      layout(
+        scan({
+          tier2: {
+            ...audit,
+            verified_domain: null,
+            verified_at: null,
+            verified_by: null,
+            recheck_ok: null,
+            queries: { ...audit.queries, verified: false },
+          },
+        }),
+      ),
+    );
+    expect(html).toContain(i18n.t("tier2Scan.unverified"));
   });
 
   it("explains refused Tier 2 starts", async () => {

@@ -1,4 +1,4 @@
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert, TriangleAlert } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -18,6 +18,7 @@ export function Tier2Dialog({
   estimate,
   starting,
   onConfirm,
+  unverified = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -25,6 +26,8 @@ export function Tier2Dialog({
   estimate: Tier2Estimate | null | undefined;
   starting: boolean;
   onConfirm: () => void;
+  /** No ownership verification covers the domain (TIER2_REQUIRE_VERIFICATION=false). */
+  unverified?: boolean;
 }) {
   const { t } = useTranslation();
   const language = useLanguage();
@@ -51,6 +54,18 @@ export function Tier2Dialog({
       confirmDisabled={!consent || !estimate || starting}
       onConfirm={onConfirm}
     >
+      {unverified && (
+        <div
+          role="alert"
+          className="flex gap-3 rounded-md border !border-severity-medium/40 bg-severity-medium/10 px-4 py-3"
+        >
+          <TriangleAlert className="mt-0.5 size-4 shrink-0 text-severity-medium" aria-hidden />
+          <div className="space-y-1">
+            <p className="font-medium text-foreground">{t("tier2Dialog.unverifiedTitle")}</p>
+            <p className="text-secondary">{t("tier2Dialog.unverified")}</p>
+          </div>
+        </div>
+      )}
       {estimate ? (
         <>
           <section className="space-y-2" aria-labelledby={`${consentId}-methods`}>

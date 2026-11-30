@@ -231,12 +231,13 @@ export const en: Translation = {
     tier1: "Contact comparable to an ordinary visitor, such as DNS resolution.",
     tier2Title: "Tier 2 · Active",
     tier2:
-      "Active subdomain discovery with brute-force, permutations and AXFR. Requires ownership verification and consent.",
+      "Active subdomain discovery with brute-force, permutations and AXFR. Requires explicit consent; depending on the settings, ownership verification too.",
     tierLabel: "Collection tier",
     tier0Note: "Used in every scan",
     checking: "Checking the verification…",
     enterDomain: "Enter the domain first to use Tier 2.",
     verifiedUntil: "Verified · valid until {{date}}",
+    unverified: "Ownership not verified — you carry full responsibility",
     busy: "A Tier 2 scan of this domain is already pending or running.",
     lockedReason: {
       tier2_not_verified:
@@ -1209,7 +1210,7 @@ export const en: Translation = {
       legal:
         "Use this report only for domains you own or are authorised to assess. Findings are generated automatically and should be verified before acting on them. Keep the report confidential and do not share it with unauthorised people.",
       active:
-        "Active (Tier 2): Runs only on domains whose ownership was proven with a DNS TXT record, and only with explicit consent. Wordlist brute-force, name permutations and one AXFR attempt per name server run within query, rate and time limits.",
+        "Active (Tier 2): Runs only with explicit consent and, when the settings require it, only on domains whose ownership was proven with a DNS TXT record. Wordlist brute-force, name permutations and one AXFR attempt per name server run within query, rate and time limits.",
       tier2: {
         title: "Tier 2 (active discovery) details",
         domain: "Verified domain",
@@ -1219,6 +1220,8 @@ export const en: Translation = {
         recheck: "Check at scan start",
         recheckOk: "TXT record read again, valid",
         recheckFailed: "Invalid — Tier 2 did not run",
+        notVerified: "Not verified (TIER2_REQUIRE_VERIFICATION=false) — the user is responsible",
+        skipped: "Skipped (verification not required)",
         outcome: "Outcome",
         methods: "Methods",
         queries: "Queries",
@@ -1279,6 +1282,9 @@ export const en: Translation = {
     wordlistSource: { bundled: "bundled", custom: "custom (TIER2_WORDLIST)" },
     scope: "Scope: only {{domain}} and the names below it.",
     consent: "I confirm that I own this domain or have written permission to test it.",
+    unverifiedTitle: "The ownership of this domain is not verified",
+    unverified:
+      "Run Tier 2 only on domains you own or have written permission to test. Unauthorised active reconnaissance may be illegal in your country; you carry full legal responsibility. This consent is kept in the audit record.",
     cancel: "Cancel",
     confirm: "Start Tier 2 scan",
     unavailable: "The estimate could not be loaded; try again.",
@@ -1307,6 +1313,7 @@ export const en: Translation = {
       "The domain verification was checked again at the start of the scan and was no longer valid.",
     deniedVerify: "Check the verification",
     summary: "Tier 2: {{total}} queries · {{duration}}",
+    unverified: "ownership not verified",
     outcome: {
       pending: "Pending",
       completed: "Completed",
@@ -1319,7 +1326,7 @@ export const en: Translation = {
   verification: {
     title: "Verified domains",
     description:
-      "Tier 2 (active discovery) runs only on domains whose ownership you proved with a DNS TXT record. A verification is valid for 30 days; the record is read again at the start of every Tier 2 scan.",
+      "Domains whose ownership was proven with a DNS TXT record. With TIER2_REQUIRE_VERIFICATION=true, Tier 2 runs only on these and the record is read again at the start of every Tier 2 scan; when it is off (the default) verification is optional. A verification is valid for 30 days.",
     back: "Settings",
     add: "Add domain",
     addTitle: "Verify a new domain",

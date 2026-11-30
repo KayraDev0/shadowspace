@@ -1420,6 +1420,16 @@ export interface components {
             estimate: components["schemas"]["Tier2Estimate"] | null;
             /** Busy */
             busy: boolean;
+            /**
+             * Verification Required
+             * @default true
+             */
+            verification_required: boolean;
+            /**
+             * Verified
+             * @default false
+             */
+            verified: boolean;
         };
         /**
          * Tier2Estimate

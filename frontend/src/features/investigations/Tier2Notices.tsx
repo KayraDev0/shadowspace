@@ -178,6 +178,12 @@ export function ScanOutcomeNotices({ investigation }: { investigation: Investiga
           })}
           {" · "}
           {t(`tier2Scan.outcome.${audit.outcome}`)}
+          {audit.queries.verified === false && (
+            <>
+              {" · "}
+              <span className="text-severity-medium">{t("tier2Scan.unverified")}</span>
+            </>
+          )}
           {typeof limit === "string" && (
             <>
               {" · "}

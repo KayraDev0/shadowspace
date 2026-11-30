@@ -4167,6 +4167,16 @@
           "busy": {
             "type": "boolean",
             "title": "Busy"
+          },
+          "verification_required": {
+            "type": "boolean",
+            "title": "Verification Required",
+            "default": true
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified",
+            "default": false
           }
         },
         "type": "object",

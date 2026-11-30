@@ -43,6 +43,38 @@ describe.each(["tr", "en"] as const)("report in %s", (lang) => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
+  it("states in the methodology when Tier 2 ran without verification", async () => {
+    const html = await render(
+      {
+        ...reportFixture,
+        scope: {
+          ...reportFixture.scope,
+          allowed_tier: 2,
+          tier2: {
+            domain: "example.com",
+            verified_domain: null,
+            verified_at: null,
+            verified_by: null,
+            consent_at: "2026-11-27T15:49:00Z",
+            recheck_at: null,
+            recheck_ok: null,
+            recheck_error: null,
+            outcome: "completed",
+            methods: ["dns_bruteforce"],
+            queries: { bruteforce: 10, total: 10, verified: false },
+            limits: { tier2_require_verification: false },
+            duration_ms: 1000,
+            stopped: false,
+            finalized_at: "2026-11-27T15:51:05Z",
+          },
+        },
+      },
+      lang,
+    );
+    expect(html).toContain(text.methodology.tier2.notVerified);
+    expect(html).toContain(text.methodology.tier2.skipped);
+  });
+
   it("says on the cover when the report is demo data", async () => {
     const demo = await render(
       { ...reportFixture, investigation: { ...reportFixture.investigation, is_demo: true } },

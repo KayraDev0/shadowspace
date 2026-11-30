@@ -614,6 +614,8 @@ function Tier2Details({ audit, lang }: { audit: Tier2Audit; lang: Language }) {
     </div>
   );
   const key = (name: string) => t(`report.methodology.tier2.${name}` as never);
+  // Ran without a verification (TIER2_REQUIRE_VERIFICATION=false).
+  const unverified = queries.verified === false;
   return (
     <div className="space-y-2 break-inside-avoid">
       <h3 className="text-sm font-medium">{key("title")}</h3>
@@ -621,7 +623,11 @@ function Tier2Details({ audit, lang }: { audit: Tier2Audit; lang: Language }) {
         {row(key("outcome"), t(`tier2Scan.outcome.${audit.outcome}`))}
         {row(
           key("domain"),
-          <span className="font-mono">{audit.verified_domain ?? audit.domain}</span>,
+          unverified ? (
+            key("notVerified")
+          ) : (
+            <span className="font-mono">{audit.verified_domain ?? audit.domain}</span>
+          ),
         )}
         {row(key("verifiedAt"), formatDateTime(audit.verified_at, lang))}
         {row(
@@ -631,7 +637,9 @@ function Tier2Details({ audit, lang }: { audit: Tier2Audit; lang: Language }) {
         {row(key("consentAt"), formatDateTime(audit.consent_at, lang))}
         {row(
           key("recheck"),
-          audit.recheck_ok === null ? none : key(audit.recheck_ok ? "recheckOk" : "recheckFailed"),
+          audit.recheck_ok === null
+            ? key(unverified ? "skipped" : "none")
+            : key(audit.recheck_ok ? "recheckOk" : "recheckFailed"),
         )}
         {row(key("methods"), audit.methods.length ? audit.methods.map(method).join(", ") : none)}
         {row(
