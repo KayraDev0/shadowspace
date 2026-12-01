@@ -8,8 +8,7 @@ ShadowSpace collects publicly available information about a domain (WHOIS/RDAP, 
 certificates, subdomains, email security, technologies), explains every finding in plain
 language, prioritizes risks, and visualizes the domain's digital footprint as an interactive graph.
 
-**Status:** ✅ All roadmap phases (1–6) are complete — domain, DNS and e-mail; subdomain discovery;
-TLS, web, exposure and takeover candidates; the footprint graph; change tracking and reports; and
+**Status:** TLS, web, exposure and takeover candidates; the footprint graph; change tracking and reports; and
 optional Tier 2 active discovery. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Screenshots
